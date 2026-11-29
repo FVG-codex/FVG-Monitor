@@ -92,6 +92,22 @@ const SEZIONI = [
       </svg>
     ),
   },
+  {
+    // Qualità delle acque (29/11/2026, richiesto dall'utente) — nuovo
+    // sotto-hub (vedi components/QualitaAcquePage.tsx) che raggruppa i 3
+    // dataset regionali "Acque di classificazione" (marino-costiere/di
+    // transizione, superficiali interne, sotterranee), uno per tipo di
+    // corpo idrico, attivati uno alla volta. Stesso pattern di
+    // sotto-hub già usato per "Servizi" qui sopra.
+    key: "qualitaAcque",
+    href: "/qualita-acque",
+    icona: (
+      <svg viewBox="0 0 48 48" className="w-10 h-10" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <path d="M24 6c6 8 12 16 12 24a12 12 0 0 1-24 0c0-8 6-16 12-24z" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M18 30c2 2 4 2 6 0s4-2 6 0" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
 ];
 
 export async function AmbientePage() {

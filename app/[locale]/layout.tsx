@@ -1,22 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import { Barlow_Condensed, Newsreader, JetBrains_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { SITE_URL, DESCRIZIONE_GENERICA } from "@/lib/seo";
+import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import "../globals.css";
-
-// Google Analytics (05/09/2026): id fornito dall'utente, GA4.
-// `next/script` con strategy="afterInteractive" è il pattern raccomandato
-// da Next.js per gtag.js — carica dopo che la pagina è diventata
-// interattiva (non blocca il rendering iniziale come un <script> semplice
-// nel <head>), ma comunque presto abbastanza da tracciare la navigazione
-// da subito. Meglio di incollare i due <script> forniti così come sono:
-// quelli userebbero un normale tag HTML, che Next.js sconsiglia
-// esplicitamente per script di terze parti in favore di questo componente.
-const GA_MEASUREMENT_ID = "G-BJT393WSQT";
 
 const barlowCondensed = Barlow_Condensed({
   subsets: ["latin"],
@@ -199,19 +189,10 @@ export default async function RootLayout({
               Punta all'id "contenuto-principale" presente su ogni <main>. */}
           <SkipLink />
           {children}
-          {/* Google Analytics (05/09/2026) — vedi nota sopra */}
-          <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-            strategy="afterInteractive"
-          />
-          <Script id="google-analytics" strategy="afterInteractive">
-            {`
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', '${GA_MEASUREMENT_ID}');
-            `}
-          </Script>
+          {/* Google Analytics (05/09/2026, spostato in componente a parte il
+              29/11/2026 per escludere /admin/* dal tracciamento — vedi
+              components/GoogleAnalytics.tsx) */}
+          <GoogleAnalytics />
         </NextIntlClientProvider>
       </body>
     </html>

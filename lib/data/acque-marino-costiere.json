@@ -1,0 +1,2230 @@
+{
+  "punti": [
+    {
+      "id": "ITA06TEU301",
+      "comune": "Grado",
+      "corpoIdrico": "Anfora - Casoni Maricchio",
+      "matrice": "transizione",
+      "lat": 45.73238,
+      "lon": 13.25558,
+      "ultimaVisitaGenerale": "2025-11-27",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "3.1",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "1.5",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.03932264",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-15"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.2478896",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-08-02"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.027194832",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-15"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TPO101",
+      "comune": "Grado",
+      "corpoIdrico": "Ara Storta",
+      "matrice": "transizione",
+      "lat": 45.72755,
+      "lon": 13.37475,
+      "ultimaVisitaGenerale": "2025-11-27",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "5.2",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "4.2",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.11741408",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-15"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.2700226",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-08-02"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.043452612",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-15"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TPO102",
+      "comune": "Grado",
+      "corpoIdrico": "Ara Storta",
+      "matrice": "transizione",
+      "lat": 45.73253,
+      "lon": 13.34978,
+      "ultimaVisitaGenerale": "2024-04-02",
+      "parametri": []
+    },
+    {
+      "id": "ITA06FM301",
+      "comune": "Grado",
+      "corpoIdrico": "Barbana",
+      "matrice": "transizione",
+      "lat": 45.69135,
+      "lon": 13.40667,
+      "ultimaVisitaGenerale": "2025-11-27",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "14",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.08374576",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-15"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.9207328",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-11-15"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.036883812",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-15"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TEU201",
+      "comune": "Grado",
+      "corpoIdrico": "Fondale Nassion",
+      "matrice": "transizione",
+      "lat": 45.7071,
+      "lon": 13.33187,
+      "ultimaVisitaGenerale": "2025-11-27",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "13",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.08052576",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-15"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.0929586",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-08-02"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.039445644",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-15"
+        }
+      ]
+    },
+    {
+      "id": "ITA06FM401",
+      "comune": "Grado",
+      "corpoIdrico": "Isole della Gran Chiusa - Banco dOrio",
+      "matrice": "transizione",
+      "lat": 45.71297,
+      "lon": 13.28278,
+      "ultimaVisitaGenerale": "2025-11-27",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "3.2",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "1.4",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.12193496",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-15"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.2523162",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-08-02"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.055046544",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-15"
+        }
+      ]
+    },
+    {
+      "id": "ITA06FM403",
+      "comune": "Grado",
+      "corpoIdrico": "Isole della Gran Chiusa - Banco dOrio",
+      "matrice": "transizione",
+      "lat": 45.68793,
+      "lon": 13.33775,
+      "ultimaVisitaGenerale": "2024-04-11",
+      "parametri": []
+    },
+    {
+      "id": "ITA06TPO201",
+      "comune": "Grado",
+      "corpoIdrico": "Laguna Silisia - Fondale della Gran Chiusa",
+      "matrice": "transizione",
+      "lat": 45.7389,
+      "lon": 13.29273,
+      "ultimaVisitaGenerale": "2025-11-27",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "7.7",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.07500024",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-15"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.331995",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-08-02"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.05271462",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-15"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TPO204",
+      "comune": "Grado",
+      "corpoIdrico": "Laguna Silisia - Fondale della Gran Chiusa",
+      "matrice": "transizione",
+      "lat": 45.72705,
+      "lon": 13.33563,
+      "ultimaVisitaGenerale": "2024-04-02",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.0006",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2015-12-15"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.0010",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l PO4",
+          "data": "2015-12-15"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0585",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2015-12-15"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.8184",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2015-12-15"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.0364",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2015-12-15"
+        }
+      ]
+    },
+    {
+      "id": "ITA0619SP_CANEO",
+      "comune": "Grado",
+      "corpoIdrico": "Lignano esterno",
+      "matrice": "transizione",
+      "lat": 45.72943,
+      "lon": 13.53732,
+      "ultimaVisitaGenerale": "2025-11-28",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "19",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-28"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "2.9",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-28"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.01695008",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-13"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "2.803",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2022-11-07"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.011396868",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-13"
+        }
+      ]
+    },
+    {
+      "id": "ITA06FM201",
+      "comune": "Grado",
+      "corpoIdrico": "Paludo della Carogna",
+      "matrice": "transizione",
+      "lat": 45.7136,
+      "lon": 13.41717,
+      "ultimaVisitaGenerale": "2025-11-27",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "12",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.11436152",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-15"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.4116738",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-08-02"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.04713114",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-15"
+        }
+      ]
+    },
+    {
+      "id": "ITA06FM202",
+      "comune": "Grado",
+      "corpoIdrico": "Paludo della Carogna",
+      "matrice": "transizione",
+      "lat": 45.72155,
+      "lon": 13.3947,
+      "ultimaVisitaGenerale": "2024-04-03",
+      "parametri": []
+    },
+    {
+      "id": "ITA06TEU101",
+      "comune": "Grado",
+      "corpoIdrico": "Ravaiarina - Gorgo",
+      "matrice": "transizione",
+      "lat": 45.71383,
+      "lon": 13.35415,
+      "ultimaVisitaGenerale": "2025-11-27",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "4.1",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "1.0",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.11370464",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-15"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.4161004",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-08-02"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.060564336",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-15"
+        }
+      ]
+    },
+    {
+      "id": "ITA06FM101",
+      "comune": "Grado",
+      "corpoIdrico": "Valle Cavanata",
+      "matrice": "transizione",
+      "lat": 45.7153,
+      "lon": 13.47205,
+      "ultimaVisitaGenerale": "2025-11-28",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "11",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-28"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-28"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.8437688",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-13"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.110665",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-11-13"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.038526012",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-13"
+        }
+      ]
+    },
+    {
+      "id": "ITA0646SP",
+      "comune": "Lignano Sabbiadoro",
+      "corpoIdrico": "Fiume Tagliamento",
+      "matrice": "transizione",
+      "lat": 45.65966,
+      "lon": 13.0747,
+      "ultimaVisitaGenerale": "2025-11-26",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "7.6",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "2.7",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.01991248",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-16"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "3.525",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2022-11-11"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.012415032",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-16"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TPO501",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Acque - Tapo",
+      "matrice": "transizione",
+      "lat": 45.70353,
+      "lon": 13.10822,
+      "ultimaVisitaGenerale": "2025-11-26",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "12",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0607292",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-16"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "3.051",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2022-11-11"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.062108004",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-16"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TPO502",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Acque - Tapo",
+      "matrice": "transizione",
+      "lat": 45.6997,
+      "lon": 13.13483,
+      "ultimaVisitaGenerale": "2024-05-02",
+      "parametri": []
+    },
+    {
+      "id": "ITA06TPO503",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Acque - Tapo",
+      "matrice": "transizione",
+      "lat": 45.69555,
+      "lon": 13.08738,
+      "ultimaVisitaGenerale": "2015-10-28",
+      "parametri": []
+    },
+    {
+      "id": "ITA06TPO301",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Ciuciai de sora - Ficariol S.Piero interno",
+      "matrice": "transizione",
+      "lat": 45.73725,
+      "lon": 13.17165,
+      "ultimaVisitaGenerale": "2025-11-26",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "15",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "1.6",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.09662576",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-16"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.5931644",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-08-03"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.098991816",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-16"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TPO306",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Ciuciai de sora - Ficariol S.Piero interno",
+      "matrice": "transizione",
+      "lat": 45.74912,
+      "lon": 13.20578,
+      "ultimaVisitaGenerale": "2024-04-11",
+      "parametri": []
+    },
+    {
+      "id": "ITA06TEU401",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Ciuciai de soto - Ficariol S. Piero esterno",
+      "matrice": "transizione",
+      "lat": 45.73225,
+      "lon": 13.22095,
+      "ultimaVisitaGenerale": "2025-11-27",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "13",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "0.5",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-27"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.06308624",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-15"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.1018118",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-08-02"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.04121922",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-15"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TEU404",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Ciuciai de soto - Ficariol S. Piero esterno",
+      "matrice": "transizione",
+      "lat": 45.7255,
+      "lon": 13.19027,
+      "ultimaVisitaGenerale": "2024-04-04",
+      "parametri": []
+    },
+    {
+      "id": "ITA06TPO401",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Foci dello Stella esterno",
+      "matrice": "transizione",
+      "lat": 45.72498,
+      "lon": 13.13045,
+      "ultimaVisitaGenerale": "2025-11-26",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "28",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "19",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0667828",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-16"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.5710314",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-08-03"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.058002504",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-16"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TME301",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Foci dello Stella interno",
+      "matrice": "transizione",
+      "lat": 45.74487,
+      "lon": 13.12092,
+      "ultimaVisitaGenerale": "2025-11-26",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "29",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "11.5",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0781172",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-16"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "9.967",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2022-11-11"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.070548912",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-16"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TME304",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Foci dello Stella interno",
+      "matrice": "transizione",
+      "lat": 45.73423,
+      "lon": 13.09762,
+      "ultimaVisitaGenerale": "2015-12-21",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.0096",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2015-12-21"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "0.0202",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l PO4",
+          "data": "2015-12-21"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0644",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2015-12-21"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.326",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2015-12-21"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.0555",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2015-12-21"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TME402",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Secca Man di Spiesà",
+      "matrice": "transizione",
+      "lat": 45.72215,
+      "lon": 13.1013,
+      "ultimaVisitaGenerale": "2024-05-02",
+      "parametri": []
+    },
+    {
+      "id": "ITA06TME401",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Secca Man di Spies�",
+      "matrice": "transizione",
+      "lat": 45.70672,
+      "lon": 13.0855,
+      "ultimaVisitaGenerale": "2025-11-26",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "6.1",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "2.8",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.06539176",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-16"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "4.565",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2022-11-11"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.06683754",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-16"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TME101",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Secca Zellina - Marano",
+      "matrice": "transizione",
+      "lat": 45.76308,
+      "lon": 13.18627,
+      "ultimaVisitaGenerale": "2025-11-26",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "13",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "1.1",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.141358",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-16"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.1593576",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-08-03"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.130686276",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-16"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TME102",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Secca Zellina - Marano",
+      "matrice": "transizione",
+      "lat": 45.7689,
+      "lon": 13.21667,
+      "ultimaVisitaGenerale": "2024-04-04",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.001",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2015-12-21"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.0010",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l PO4",
+          "data": "2015-12-21"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.055",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2015-12-21"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "2.88",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2015-12-21"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.063",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2015-12-21"
+        }
+      ]
+    },
+    {
+      "id": "ITA06TME201",
+      "comune": "Marano Lagunare",
+      "corpoIdrico": "Secca di Muzzana",
+      "matrice": "transizione",
+      "lat": 45.75798,
+      "lon": 13.12692,
+      "ultimaVisitaGenerale": "2025-11-26",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "38",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "9.3",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-11-26"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.07886424",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-11-16"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "6.934",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2022-11-11"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.065425248",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-11-16"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CE113",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Baia di Panzano",
+      "matrice": "marino_costiere",
+      "lat": 45.76383,
+      "lon": 13.58784,
+      "ultimaVisitaGenerale": "2022-11-17",
+      "parametri": []
+    },
+    {
+      "id": "ITA06CE121",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Baia di Panzano",
+      "matrice": "marino_costiere",
+      "lat": 45.75517,
+      "lon": 13.57584,
+      "ultimaVisitaGenerale": "2022-11-17",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.0015",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2016-12-01"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "0.0124",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l PO4",
+          "data": "2016-12-01"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0347",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2016-12-01"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "4.46",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2016-12-01"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.0351",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2016-12-01"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CE122",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Baia di Panzano - Fossalon",
+      "matrice": "marino_costiere",
+      "lat": 45.71822,
+      "lon": 13.58342,
+      "ultimaVisitaGenerale": "2025-10-15",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "6.2",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-15"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-15"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.02847768",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-10-11"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "110.665",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-10-11"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.009918888",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-10-11"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CA341",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Costiera",
+      "matrice": "marino_costiere",
+      "lat": 45.72366,
+      "lon": 13.6449,
+      "ultimaVisitaGenerale": "2025-10-15",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "4.8",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-15"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "1.8",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-15"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.01778728",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-10-11"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "<0.10",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-10-11"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "<0.01",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-10-11"
+        }
+      ]
+    },
+    {
+      "id": "ITA06MA211",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Costiera esterno",
+      "matrice": "marino_costiere",
+      "lat": 45.69318,
+      "lon": 13.59439,
+      "ultimaVisitaGenerale": "2019-11-20",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.0021",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2019-11-20"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "0.0108",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l PO4",
+          "data": "2019-11-20"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0216",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2019-11-20"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "1.048",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2019-11-20"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.0045",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2019-11-20"
+        }
+      ]
+    },
+    {
+      "id": "ITA06MA213",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Costiera esterno",
+      "matrice": "marino_costiere",
+      "lat": 45.66846,
+      "lon": 13.6265,
+      "ultimaVisitaGenerale": "2025-10-16",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "7.7",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-16"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-16"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.02010568",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-10-12"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "<0.10",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-10-12"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "<0.01",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-10-12"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CE111",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Duino - Villaggio del Pescatore",
+      "matrice": "marino_costiere",
+      "lat": 45.76983,
+      "lon": 13.59667,
+      "ultimaVisitaGenerale": "2025-10-15",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "10",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-15"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-15"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.01863736",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-10-11"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.8277742",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-10-11"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.00377706",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-10-11"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CE131",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Fossalon - Mula di Muggia",
+      "matrice": "marino_costiere",
+      "lat": 45.68773,
+      "lon": 13.48042,
+      "ultimaVisitaGenerale": "2025-10-15",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "6.2",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-15"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-15"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.01997688",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-10-11"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.4072472",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-10-11"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.002594676",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-10-11"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CE141",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Grado - Morgo",
+      "matrice": "marino_costiere",
+      "lat": 45.67366,
+      "lon": 13.36184,
+      "ultimaVisitaGenerale": "2016-12-05",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.0025",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2016-12-05"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "0.0037",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l PO4",
+          "data": "2016-12-05"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0144",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2016-12-05"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.6709",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2016-12-05"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.0677",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2016-12-05"
+        }
+      ]
+    },
+    {
+      "id": "ITA06ME121",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Grado esterno",
+      "matrice": "marino_costiere",
+      "lat": 45.64258,
+      "lon": 13.39235,
+      "ultimaVisitaGenerale": "2025-10-14",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "6.1",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-14"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-14"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.02983008",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-10-10"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.5843112",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-10-10"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.006765864",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-10-10"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CE161",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Lignano - Tagliamento",
+      "matrice": "marino_costiere",
+      "lat": 45.67145,
+      "lon": 13.13838,
+      "ultimaVisitaGenerale": "2025-10-14",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "7.5",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-14"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-14"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.03621856",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-10-10"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.951719",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-10-10"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.018852456",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-10-10"
+        }
+      ]
+    },
+    {
+      "id": "ITA06ME231",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Lignano esterno",
+      "matrice": "marino_costiere",
+      "lat": 45.63368,
+      "lon": 13.18853,
+      "ultimaVisitaGenerale": "2016-12-29",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.0015",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2016-12-29"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.00090",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l PO4",
+          "data": "2016-12-29"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0043",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2016-12-29"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.131",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2016-12-29"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.0344",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2016-12-29"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CA331",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Miramare",
+      "matrice": "marino_costiere",
+      "lat": 45.701,
+      "lon": 13.71,
+      "ultimaVisitaGenerale": "2025-10-16",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "6.2",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-16"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-16"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.02095576",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-10-12"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "<0.10",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-10-12"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "<0.01",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-10-12"
+        }
+      ]
+    },
+    {
+      "id": "ITA06ME211",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Morgo esterno",
+      "matrice": "marino_costiere",
+      "lat": 45.65093,
+      "lon": 13.33552,
+      "ultimaVisitaGenerale": "2016-12-05",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.0029",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2016-12-05"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "0.0037",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l PO4",
+          "data": "2016-12-05"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0113",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2016-12-05"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.5396",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2016-12-05"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.0708",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2016-12-05"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CA351",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Muggia",
+      "matrice": "marino_costiere",
+      "lat": 45.6115,
+      "lon": 13.74283,
+      "ultimaVisitaGenerale": "2025-10-16",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "5.3",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-16"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-16"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.01978368",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-10-12"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "<0.10",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-10-12"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "<0.01",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-10-12"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CE154",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Porto Buso - Fossalon",
+      "matrice": "marino_costiere",
+      "lat": 45.70517,
+      "lon": 13.25167,
+      "ultimaVisitaGenerale": "2022-11-16",
+      "parametri": []
+    },
+    {
+      "id": "ITA06CE151",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Porto Buso - S. Andrea",
+      "matrice": "marino_costiere",
+      "lat": 45.7105,
+      "lon": 13.25,
+      "ultimaVisitaGenerale": "2010-10-21",
+      "parametri": []
+    },
+    {
+      "id": "ITA06CE152",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Porto Buso - S. Andrea",
+      "matrice": "marino_costiere",
+      "lat": 45.68766,
+      "lon": 13.25167,
+      "ultimaVisitaGenerale": "2025-10-14",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "11",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-14"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-14"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.02599184",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-10-10"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.3585546",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-10-10"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.005780544",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-10-10"
+        }
+      ]
+    },
+    {
+      "id": "ITA06ME221",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Porto Buso - S. Andrea esterno",
+      "matrice": "marino_costiere",
+      "lat": 45.65413,
+      "lon": 13.2416,
+      "ultimaVisitaGenerale": "2019-11-25",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.0111",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2019-11-25"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "0.0144",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l PO4",
+          "data": "2019-11-25"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0152",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2019-11-25"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "1.518",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2019-11-25"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.0107",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2019-11-25"
+        }
+      ]
+    },
+    {
+      "id": "ITA06ME222",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Porto Buso - S. Andrea esterno",
+      "matrice": "marino_costiere",
+      "lat": 45.6688,
+      "lon": 13.19185,
+      "ultimaVisitaGenerale": "2025-10-14",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "7.5",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-14"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-14"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.01956472",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-10-10"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.2346098",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-10-10"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.003547152",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-10-10"
+        }
+      ]
+    },
+    {
+      "id": "ITA06ME111",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Trezzo - Punta Sdobba esterno",
+      "matrice": "marino_costiere",
+      "lat": 45.67287,
+      "lon": 13.50423,
+      "ultimaVisitaGenerale": "2025-10-15",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "<0.7",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2023-07-19"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.05",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l PO4",
+          "data": "2023-07-19"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.02590168",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-07-19"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.2301832",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-07-19"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "<0.01",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-07-19"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CA321",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Trieste - Barcola",
+      "matrice": "marino_costiere",
+      "lat": 45.6235,
+      "lon": 13.69667,
+      "ultimaVisitaGenerale": "2025-10-16",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "7.1",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-16"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.4",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "µg/l P",
+          "data": "2025-10-16"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.02529632",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2023-10-12"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "<0.10",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l NO3",
+          "data": "2023-10-12"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "<0.01",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l NO2",
+          "data": "2023-10-12"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CA361",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Trieste - Diga Vecchia",
+      "matrice": "marino_costiere",
+      "lat": 45.658,
+      "lon": 13.75067,
+      "ultimaVisitaGenerale": "2019-11-21",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.0036",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2019-11-21"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "0.0096",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l PO4",
+          "data": "2019-11-21"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.014",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2019-11-21"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.411",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2019-11-21"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.0033",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2019-11-21"
+        }
+      ]
+    },
+    {
+      "id": "ITA06MA311",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Trieste - Miramare esterno",
+      "matrice": "marino_costiere",
+      "lat": 45.64315,
+      "lon": 13.68237,
+      "ultimaVisitaGenerale": "2019-11-22",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.002",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2019-11-22"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "0.0026",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l PO4",
+          "data": "2019-11-22"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0065",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2019-11-22"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.416",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2019-11-22"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.0047",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2019-11-22"
+        }
+      ]
+    },
+    {
+      "id": "ITA06MA312",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Trieste - Miramare esterno",
+      "matrice": "marino_costiere",
+      "lat": 45.69183,
+      "lon": 13.67667,
+      "ultimaVisitaGenerale": "2016-12-01",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.0025",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2016-12-01"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "<0.00090",
+          "sottoLimiteRilevazione": true,
+          "unitaMisura": "mg/l PO4",
+          "data": "2016-12-01"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0117",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2016-12-01"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.299",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2016-12-01"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.0843",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2016-12-01"
+        }
+      ]
+    },
+    {
+      "id": "ITA06CA311",
+      "comune": "Mare Adriatico",
+      "corpoIdrico": "Trieste - Muggia",
+      "matrice": "marino_costiere",
+      "lat": 45.60883,
+      "lon": 13.7245,
+      "ultimaVisitaGenerale": "2022-11-15",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.0534",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2016-12-01"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "0.01",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l PO4",
+          "data": "2016-12-01"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.0124",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2016-12-01"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "0.286",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2016-12-01"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.043",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2016-12-01"
+        }
+      ]
+    },
+    {
+      "id": "ITA0619SP",
+      "comune": "San Canzian d'Isonzo",
+      "corpoIdrico": "Fiume Isonzo",
+      "matrice": "transizione",
+      "lat": 45.74617,
+      "lon": 13.51018,
+      "ultimaVisitaGenerale": "2024-04-12",
+      "parametri": [
+        {
+          "chiave": "fosforoTotale",
+          "valore": "0.00276",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l P",
+          "data": "2010-09-11"
+        },
+        {
+          "chiave": "fosfati",
+          "valore": "0.005699",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l PO4",
+          "data": "2010-09-11"
+        },
+        {
+          "chiave": "ammonio",
+          "valore": "0.034816",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NH4",
+          "data": "2010-09-11"
+        },
+        {
+          "chiave": "nitrati",
+          "valore": "6.14441",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO3",
+          "data": "2010-09-11"
+        },
+        {
+          "chiave": "nitriti",
+          "valore": "0.011844",
+          "sottoLimiteRilevazione": false,
+          "unitaMisura": "mg/l NO2",
+          "data": "2010-09-11"
+        }
+      ]
+    }
+  ]
+}

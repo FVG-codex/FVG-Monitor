@@ -54,7 +54,9 @@
   "inArrivoPages": {
     "galleria": "Galleria fotografica",
     "cliniche": "Cliniche & centri medici",
-    "dentisti": "Dentisti & Odontoiatri"
+    "dentisti": "Dentisti & Odontoiatri",
+    "acqueInterne": "Acque superficiali interne",
+    "acqueSotterranee": "Acque sotterranee"
   },
   "trasporti": {
     "descrizione": "Voli, treni e autobus in tempo reale — fonte: Trieste Airport, ViaggiaTreno (Trenitalia/RFI), TPL FVG",
@@ -181,6 +183,10 @@
       "sitiInquinati": {
         "nome": "Siti inquinati",
         "descrizione": "Censimento regionale dei procedimenti di bonifica, per comune"
+      },
+      "qualitaAcque": {
+        "nome": "Qualità delle acque",
+        "descrizione": "Monitoraggio chimico di mare, lagune, fiumi e falde acquifere"
       }
     }
   },
@@ -456,6 +462,47 @@
     "stadioLabel": "Fase: {stadio}",
     "inquinanteLabel": "Inquinante: {inquinante}",
     "nessunRisultato": "Nessun sito trovato{luogo} con i filtri attuali."
+  },
+  "qualitaAcque": {
+    "titolo": "Qualità delle acque",
+    "descrizione": "Monitoraggio regionale della qualità delle acque del Friuli Venezia Giulia, un dataset alla volta.",
+    "sezioni": {
+      "marinoCostiere": {
+        "nome": "Acque marino-costiere e di transizione",
+        "descrizione": "57 punti tra costa, lagune e foci — ultimi valori dei nutrienti di base, su mappa"
+      },
+      "interne": {
+        "nome": "Acque superficiali interne",
+        "descrizione": "Fiumi e laghi del Friuli Venezia Giulia"
+      },
+      "sotterranee": {
+        "nome": "Acque sotterranee",
+        "descrizione": "Falde e pozzi di monitoraggio regionali"
+      }
+    }
+  },
+  "acqueMarino": {
+    "titolo": "Acque marino-costiere e di transizione",
+    "descrizione": "57 punti di monitoraggio regionali su costa, lagune e foci del Friuli Venezia Giulia. Per ciascuno, l'ultimo valore rilevato dei 5 parametri più testati: fosforo totale, fosfati, ammonio, nitrati, nitriti.",
+    "disclaimerMetodo": "Dato grezzo, non una classificazione ufficiale: nessun calcolo secondo le soglie normative, solo l'ultima lettura disponibile per ciascun parametro, con la propria data e unità di misura.",
+    "cercaLabel": "Cerca per punto o comune",
+    "cercaPlaceholder": "Cerca per punto o comune…",
+    "nessunPuntoTrovato": "Nessun punto di monitoraggio trovato{luogo}.",
+    "ultimaVisita": "Ultimo prelievo:",
+    "fermaDaTempo": "ferma da tempo",
+    "nessunDatoStandard": "Nessun dato sui 5 parametri di base per questo punto — monitorato solo per sostanze chimiche specifiche.",
+    "mappaAriaLabel": "Mappa dei punti di monitoraggio{luogo} — elenco testuale equivalente nel pannello a fianco",
+    "matrice": {
+      "marino_costiere": "Marino costiere",
+      "transizione": "Transizione"
+    },
+    "parametri": {
+      "fosforoTotale": "Fosforo totale",
+      "fosfati": "Fosfati",
+      "ammonio": "Ammonio",
+      "nitrati": "Nitrati",
+      "nitriti": "Nitriti"
+    }
   },
   "parchiGiardini": {
     "titolo": "Parchi e giardini",

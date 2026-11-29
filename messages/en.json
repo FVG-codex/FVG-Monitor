@@ -54,7 +54,9 @@
   "inArrivoPages": {
     "galleria": "Photo gallery",
     "cliniche": "Clinics & medical centres",
-    "dentisti": "Dentists & dental practices"
+    "dentisti": "Dentists & dental practices",
+    "acqueInterne": "Inland surface waters",
+    "acqueSotterranee": "Groundwater"
   },
   "trasporti": {
     "descrizione": "Flights, trains and buses in real time — source: Trieste Airport, ViaggiaTreno (Trenitalia/RFI), TPL FVG",
@@ -181,6 +183,10 @@
       "sitiInquinati": {
         "nome": "Polluted sites",
         "descrizione": "Regional census of remediation procedures, by municipality"
+      },
+      "qualitaAcque": {
+        "nome": "Water quality",
+        "descrizione": "Chemical monitoring of the sea, lagoons, rivers and groundwater"
       }
     }
   },
@@ -456,6 +462,47 @@
     "stadioLabel": "Stage: {stadio}",
     "inquinanteLabel": "Pollutant: {inquinante}",
     "nessunRisultato": "No sites found{luogo} with the current filters."
+  },
+  "qualitaAcque": {
+    "titolo": "Water quality",
+    "descrizione": "Regional water quality monitoring for Friuli Venezia Giulia, one dataset at a time.",
+    "sezioni": {
+      "marinoCostiere": {
+        "nome": "Coastal and transitional waters",
+        "descrizione": "57 points along the coast, lagoons and river mouths — latest basic nutrient readings, on a map"
+      },
+      "interne": {
+        "nome": "Inland surface waters",
+        "descrizione": "Rivers and lakes of Friuli Venezia Giulia"
+      },
+      "sotterranee": {
+        "nome": "Groundwater",
+        "descrizione": "Regional monitoring wells and aquifers"
+      }
+    }
+  },
+  "acqueMarino": {
+    "titolo": "Coastal and transitional waters",
+    "descrizione": "57 regional monitoring points along the coast, lagoons and river mouths of Friuli Venezia Giulia. For each, the latest reading of the 5 most frequently tested parameters: total phosphorus, phosphates, ammonium, nitrates, nitrites.",
+    "disclaimerMetodo": "Raw data, not an official classification: no calculation against regulatory thresholds — just the latest available reading for each parameter, with its own date and unit.",
+    "cercaLabel": "Search by point or municipality",
+    "cercaPlaceholder": "Search by point or municipality…",
+    "nessunPuntoTrovato": "No monitoring point found{luogo}.",
+    "ultimaVisita": "Last sampled:",
+    "fermaDaTempo": "inactive for a while",
+    "nessunDatoStandard": "No data on the 5 basic parameters for this point — monitored only for specific chemical substances.",
+    "mappaAriaLabel": "Map of monitoring points{luogo} — equivalent text list in the panel alongside",
+    "matrice": {
+      "marino_costiere": "Coastal waters",
+      "transizione": "Transitional waters"
+    },
+    "parametri": {
+      "fosforoTotale": "Total phosphorus",
+      "fosfati": "Phosphates",
+      "ammonio": "Ammonium",
+      "nitrati": "Nitrates",
+      "nitriti": "Nitrites"
+    }
   },
   "parchiGiardini": {
     "titolo": "Parks & Gardens",

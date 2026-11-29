@@ -54,7 +54,9 @@
   "inArrivoPages": {
     "galleria": "Galerija fotografija",
     "cliniche": "Klinike i medicinski centri",
-    "dentisti": "Stomatolozi i odontolozi"
+    "dentisti": "Stomatolozi i odontolozi",
+    "acqueInterne": "Kopnene površinske vode",
+    "acqueSotterranee": "Podzemne vode"
   },
   "trasporti": {
     "descrizione": "Letovi, vlakovi i autobusi u stvarnom vremenu — izvor: Trieste Airport, ViaggiaTreno (Trenitalia/RFI), TPL FVG",
@@ -181,6 +183,10 @@
       "sitiInquinati": {
         "nome": "Onečišćena područja",
         "descrizione": "Regionalni popis postupaka sanacije, po općinama"
+      },
+      "qualitaAcque": {
+        "nome": "Kvaliteta vode",
+        "descrizione": "Kemijski nadzor mora, laguna, rijeka i podzemnih voda"
       }
     }
   },
@@ -456,6 +462,47 @@
     "stadioLabel": "Faza: {stadio}",
     "inquinanteLabel": "Onečišćivač: {inquinante}",
     "nessunRisultato": "Nije pronađeno nijedno područje{luogo} s trenutnim filtrima."
+  },
+  "qualitaAcque": {
+    "titolo": "Kvaliteta vode",
+    "descrizione": "Regionalni nadzor kvalitete vode u Furlaniji - Julijskoj krajini, jedan skup podataka odjednom.",
+    "sezioni": {
+      "marinoCostiere": {
+        "nome": "Obalne i prijelazne vode",
+        "descrizione": "57 mjernih točaka na obali, u lagunama i riječnim ušćima — zadnje vrijednosti osnovnih hranjivih tvari, na karti"
+      },
+      "interne": {
+        "nome": "Kopnene površinske vode",
+        "descrizione": "Rijeke i jezera Furlanije - Julijske krajine"
+      },
+      "sotterranee": {
+        "nome": "Podzemne vode",
+        "descrizione": "Regionalni motriteljski bunari i vodonosnici"
+      }
+    }
+  },
+  "acqueMarino": {
+    "titolo": "Obalne i prijelazne vode",
+    "descrizione": "57 regionalnih mjernih točaka na obali, u lagunama i riječnim ušćima Furlanije - Julijske krajine. Za svaku točku zadnja izmjerena vrijednost 5 najčešće testiranih parametara: ukupni fosfor, fosfati, amonijak, nitrati, nitriti.",
+    "disclaimerMetodo": "Sirovi podaci, nisu službena klasifikacija: bez izračuna prema zakonskim graničnim vrijednostima, samo zadnje dostupno mjerenje za svaki parametar, s vlastitim datumom i jedinicom.",
+    "cercaLabel": "Pretraži po mjernoj točki ili općini",
+    "cercaPlaceholder": "Pretraži po mjernoj točki ili općini …",
+    "nessunPuntoTrovato": "Nije pronađena nijedna mjerna točka{luogo}.",
+    "ultimaVisita": "Zadnje uzorkovanje:",
+    "fermaDaTempo": "neaktivno dulje vrijeme",
+    "nessunDatoStandard": "Nema podataka o 5 osnovnih parametara za ovu točku — prati se samo za specifične kemijske tvari.",
+    "mappaAriaLabel": "Karta mjernih točaka{luogo} — ekvivalentan tekstualni popis u susjednom panelu",
+    "matrice": {
+      "marino_costiere": "Obalne vode",
+      "transizione": "Prijelazne vode"
+    },
+    "parametri": {
+      "fosforoTotale": "Ukupni fosfor",
+      "fosfati": "Fosfati",
+      "ammonio": "Amonijak",
+      "nitrati": "Nitrati",
+      "nitriti": "Nitriti"
+    }
   },
   "parchiGiardini": {
     "titolo": "Parkovi i vrtovi",

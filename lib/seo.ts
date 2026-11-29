@@ -101,6 +101,12 @@ export const TITOLO_SEZIONE_CHIAVE: Record<string, string> = {
   "/terremoti": "ambiente.sezioni.terremoti.nome",
   "/maree": "ambiente.sezioni.maree.nome",
   "/siti-inquinati": "ambiente.sezioni.sitiInquinati.nome",
+  // Qualità delle acque (29/11/2026) — sotto-hub + 1 dataset attivo,
+  // 2 ancora "in arrivo" (vedi components/QualitaAcquePage.tsx)
+  "/qualita-acque": "qualitaAcque.titolo",
+  "/acque-marino-costiere": "acqueMarino.titolo",
+  "/acque-interne": "inArrivoPages.acqueInterne",
+  "/acque-sotterranee": "inArrivoPages.acqueSotterranee",
   // Servizi
   "/servizi": "servizi.titolo",
   "/rifiuti": "servizi.sezioni.rifiuti.nome",
@@ -135,6 +141,7 @@ export const TITOLO_SEZIONE_FISSO: Record<string, string> = {
 // stesura (60 route totali, home compresa). "/login" esclusa di
 // proposito: non deve essere indicizzata (vedi app/robots.ts).
 export const ROUTE_PATHS: string[] = [
+  "/acque-interne", "/acque-marino-costiere", "/acque-sotterranee",
   "/affittacamere", "/agriturismi", "/alberghi-diffusi", "/ambiente", "/aviazione",
   "/baseball", "/basket", "/bed-and-breakfast", "/blsd", "/calcio", "/campeggi",
   "/changelog", "/cliniche", "/colonnine-elettriche", "/commercio", "/comuni",
@@ -142,7 +149,7 @@ export const ROUTE_PATHS: string[] = [
   "/farmacie-di-turno", "/farmacie-tutte", "/fvg-in-immagini", "/galleria", "/gorizia",
   "/guardie-mediche", "/maree", "/marina", "/meteo", "/musei", "/neve-impianti",
   "/notizie", "/osmize", "/parchi-giardini", "/piste-ciclabili", "/pordenone",
-  "/pronto-soccorso", "/rifiuti", "/rifugi", "/sanita", "/sci", "/servizi",
+  "/pronto-soccorso", "/qualita-acque", "/rifiuti", "/rifugi", "/sanita", "/sci", "/servizi",
   "/siti-inquinati", "/sport", "/strutture-ricettive", "/strutture-sociali",
   "/supermercati", "/tennis", "/terremoti", "/trasporti", "/trieste", "/turismo",
   "/udine", "/veterinari", "/viabilita", "/webcam",

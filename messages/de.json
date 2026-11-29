@@ -54,7 +54,9 @@
   "inArrivoPages": {
     "galleria": "Fotogalerie",
     "cliniche": "Kliniken & Ärztezentren",
-    "dentisti": "Zahnärzte & Zahnarztpraxen"
+    "dentisti": "Zahnärzte & Zahnarztpraxen",
+    "acqueInterne": "Oberflächengewässer im Landesinneren",
+    "acqueSotterranee": "Grundwasser"
   },
   "trasporti": {
     "descrizione": "Flüge, Züge und Busse in Echtzeit — Quelle: Trieste Airport, ViaggiaTreno (Trenitalia/RFI), TPL FVG",
@@ -181,6 +183,10 @@
       "sitiInquinati": {
         "nome": "Belastete Standorte",
         "descrizione": "Regionale Zählung der Sanierungsverfahren, nach Gemeinde"
+      },
+      "qualitaAcque": {
+        "nome": "Wasserqualität",
+        "descrizione": "Chemische Überwachung von Meer, Lagunen, Flüssen und Grundwasser"
       }
     }
   },
@@ -456,6 +462,47 @@
     "stadioLabel": "Phase: {stadio}",
     "inquinanteLabel": "Schadstoff: {inquinante}",
     "nessunRisultato": "Keine Standorte gefunden{luogo} mit den aktuellen Filtern."
+  },
+  "qualitaAcque": {
+    "titolo": "Wasserqualität",
+    "descrizione": "Regionale Überwachung der Wasserqualität in Friaul-Julisch Venetien, ein Datensatz nach dem anderen.",
+    "sezioni": {
+      "marinoCostiere": {
+        "nome": "Küsten- und Übergangsgewässer",
+        "descrizione": "57 Messstellen an Küste, Lagunen und Flussmündungen — aktuellste Nährstoffwerte, auf der Karte"
+      },
+      "interne": {
+        "nome": "Oberflächengewässer im Landesinneren",
+        "descrizione": "Flüsse und Seen von Friaul-Julisch Venetien"
+      },
+      "sotterranee": {
+        "nome": "Grundwasser",
+        "descrizione": "Regionale Messbrunnen und Grundwasserleiter"
+      }
+    }
+  },
+  "acqueMarino": {
+    "titolo": "Küsten- und Übergangsgewässer",
+    "descrizione": "57 regionale Messstellen an Küste, Lagunen und Flussmündungen von Friaul-Julisch Venetien. Für jede Stelle der letzte gemessene Wert der 5 am häufigsten getesteten Parameter: Gesamtphosphor, Phosphate, Ammonium, Nitrat, Nitrit.",
+    "disclaimerMetodo": "Rohdaten, keine offizielle Einstufung: keine Berechnung nach gesetzlichen Grenzwerten, nur der jeweils letzte verfügbare Messwert mit eigenem Datum und eigener Einheit.",
+    "cercaLabel": "Suche nach Messstelle oder Gemeinde",
+    "cercaPlaceholder": "Suche nach Messstelle oder Gemeinde…",
+    "nessunPuntoTrovato": "Keine Messstelle gefunden{luogo}.",
+    "ultimaVisita": "Letzte Probenahme:",
+    "fermaDaTempo": "seit Längerem inaktiv",
+    "nessunDatoStandard": "Keine Daten zu den 5 Basisparametern für diese Messstelle — hier werden nur spezifische chemische Stoffe untersucht.",
+    "mappaAriaLabel": "Karte der Messstellen{luogo} — gleichwertige Textliste im Feld daneben",
+    "matrice": {
+      "marino_costiere": "Küstengewässer",
+      "transizione": "Übergangsgewässer"
+    },
+    "parametri": {
+      "fosforoTotale": "Gesamtphosphor",
+      "fosfati": "Phosphate",
+      "ammonio": "Ammonium",
+      "nitrati": "Nitrat",
+      "nitriti": "Nitrit"
+    }
   },
   "parchiGiardini": {
     "titolo": "Parks & Gärten",

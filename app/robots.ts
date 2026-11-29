@@ -11,12 +11,18 @@ import { SITE_URL } from "@/lib/seo";
 // pagine). Serve a /robots.txt dalla root del dominio, senza prefisso
 // di lingua (ha un'estensione nel percorso — qui ".txt" — quindi il
 // middleware next-intl lo esclude già di suo, vedi middleware.ts).
+//
+// "/admin/" aggiunto il 29/11/2026 insieme alla nuova pagina
+// /admin/dati (components/AdminDatiPage.tsx): stesso motivo di
+// "/login", pagina di servizio protetta da password, nessun senso in
+// un risultato di ricerca — e già esclusa dalla sitemap non essendo
+// elencata in ROUTE_PATHS (lib/seo.ts).
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/login", "/api/"],
+      disallow: ["/login", "/admin/", "/api/"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
