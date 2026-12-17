@@ -178,6 +178,25 @@ function normalizzaRiga(r: RigaGrezza, fermata: FermataAutobus): PassaggioAutobu
   };
 }
 
+// Timeout per singola fermata (17/12/2026): l'utente ha segnalato il
+// pannello bloccato su "Caricamento autobus…" senza mai aggiornarsi. Il
+// fetch diretto dal browser (vedi nota architetturale sopra) funziona
+// correttamente nella grande maggioranza dei casi — verificato di nuovo
+// in produzione lo stesso giorno, dati reali ricevuti — ma il `fetch()`
+// del browser non ha un timeout proprio: se la connessione verso
+// realtime.tplfvg.it si blocca silenziosamente per UNA sola fermata
+// (rete/estensione/antivirus del singolo visitatore, non necessariamente
+// un problema del sito), quella promise non si risolve mai, e siccome
+// `carica()` in AutobusPanel.tsx fa `await` sull'intero blocco, l'intero
+// pannello resta bloccato su "loading" per sempre — non passa nemmeno
+// allo stato di errore, perché non arriva mai un reject. AbortSignal.timeout
+// forza un reject dopo pochi secondi, così: (a) le altre fermate del
+// blocco (gestite comunque da allSettled) continuano a essere mostrate,
+// e (b) se TUTTE le fermate sono bloccate, il pannello passa allo stato
+// "error" invece di restare bloccato all'infinito — e il polling ogni
+// 60s riprova comunque alla chiamata successiva.
+const TIMEOUT_SINGOLA_FERMATA_MS = 8000;
+
 export async function fetchPassaggiBlocco(blocco: BloccoAutobus): Promise<PassaggioAutobus[]> {
   // Una richiesta per ciascuna fermata del blocco, in parallelo.
   // allSettled invece di Promise.all: se una singola fermata del blocco
@@ -190,7 +209,7 @@ export async function fetchPassaggiBlocco(blocco: BloccoAutobus): Promise<Passag
       // sito ufficiale — vedi nota "IsUrban" nel README, il parametro non
       // sembra filtrare per la classificazione reale della fermata.
       const url = `${API_BASE}/mrcruns?StopCode=${encodeURIComponent(fermata.stopCode)}&IsUrban=true`;
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_SINGOLA_FERMATA_MS) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const righe = await res.json();
       if (!Array.isArray(righe)) return [];

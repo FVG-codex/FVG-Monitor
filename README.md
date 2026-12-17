@@ -493,6 +493,54 @@ motivata e documentata al pattern standard "sempre proxy server-side"
 (che resta valido per Ferrovie, dove funziona). Screenshot dell'utente:
 pannello Autobus popolato con corse reali (G51R/G51A per/da Aeroporto).
 
+**Bug 2 (17/12/2026, pannello bloccato su "Caricamento autobus…", mai
+aggiornato)**: segnalato dall'utente mesi dopo il Fix 3 sopra. Verificato
+dal vivo in produzione (bridge browser di questa sessione, pagina
+`/trasporti`, blocco Trieste): il fetch diretto dal browser **funziona
+correttamente** — dati reali ricevuti e pannello aggiornato entro un
+minuto, stesso identico contenuto di un fetch manuale eseguito nella
+stessa pagina/origine (`G51R per AEROPORTO 12:35`, confermato parola per
+parola). Trovata però una lacuna reale nel codice, a prescindere dalla
+riproduzione: `fetchPassaggiBlocco()` in `lib/autobus.ts` non impostava
+alcun timeout sul `fetch()` verso `realtime.tplfvg.it`. Il `fetch()` del
+browser non ha un timeout proprio — se la connessione verso l'API si
+blocca silenziosamente per UNA sola fermata del blocco (rete/estensione/
+antivirus del singolo visitatore, non necessariamente un problema del
+sito), quella promise non si risolve mai; `AutobusPanel.tsx` fa `await`
+sull'intero blocco in `carica()`, quindi l'intero pannello resta
+bloccato sullo stato "loading" per sempre — non passa nemmeno allo stato
+"error", perché non arriva mai un reject che lo faccia uscire da quello
+stato. Più plausibile di un blocco permanente della fonte (smentito dal
+test dal vivo sopra) per un sintomo descritto come persistente nel
+tempo.
+
+**Fix (applicato)**: aggiunto `signal: AbortSignal.timeout(8000)` al
+`fetch()` di ciascuna fermata. Le altre fermate del blocco continuano a
+essere mostrate (gestite comunque da `Promise.allSettled`, invariato); se
+TUTTE le fermate del blocco sono bloccate, ora il pannello passa allo
+stato "error" (`Dati autobus non disponibili`) dopo 8s invece di restare
+bloccato all'infinito, e il polling ogni 60s riprova comunque alla
+chiamata successiva.
+
+**Pulizia collegata**: trovato ancora presente nel repository il file
+`app/api/autobus/[stopCode]/route.ts` — il proxy server-side che il Fix
+3 sopra documentava già come "rimosso"/"cancellato", ma la cancellazione
+non risulta essersi mai salvata (nessun'altra parte del codice lo
+importa: `AutobusPanel.tsx` chiama solo `lib/autobus.ts`). Era innocuo
+per i visitatori reali (nessuno lo chiamava) ma fonte di confusione
+diagnostica: questa stessa sessione lo ha prima testato per errore
+visitando `/api/autobus/TS608` direttamente, ottenendo un 502 con
+`ConnectTimeoutError` identico a quello già documentato nel Fix 1/2 — un
+falso indizio, dato che quel percorso non è mai quello che un visitatore
+reale attraversa. Rimosso ora per completare quanto il Fix 3 intendeva
+già fare.
+
+Verificato: `npx tsc --noEmit` pulito, `npx next build` completo (route
+`/api/autobus/[stopCode]` assente dal manifest come atteso, nessun altro
+errore), `git status --short` pulito a parte le due modifiche volute
+dopo il ripristino dei font stub/`.env.local` di verifica.
+
+
 ## Tennis — dentro `/tennis` (25/08/2026)
 
 Idea iniziale dell'utente: prendere i dati dal ranking FITP
