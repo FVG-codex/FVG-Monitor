@@ -7,6 +7,14 @@
       "schedule": "0 3 * * *"
     },
     {
+      "path": "/api/cron/guardie-mediche",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/pronto-soccorso",
+      "schedule": "0 5 * * *"
+    },
+    {
       "path": "/api/cron/carburanti",
       "schedule": "0 8 * * *"
     },

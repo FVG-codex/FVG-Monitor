@@ -68,8 +68,23 @@ export const SOGLIA_ORE_DEFAULT = 4;
 //   ogni 15 minuti (ingestRifiuti(), v. riga con
 //   upsertSnapshot("rifiuti", "ambiente", null, ...)) — quindi la soglia
 //   di default resta quella giusta anche per questo id.
+// - "guardiemediche"/"pronto-soccorso" (16/12/2026): aggiunte qui per un
+//   motivo diverso dalle altre due — non perché i rispettivi job in
+//   scripts/ingest-light.mjs siano stati disattivati (restano attivi,
+//   v. commento nelle due nuove route in app/api/cron/), ma perché quei
+//   job risultano bloccati da GitHub Actions dal 4/12/2026 (stesso
+//   blocco per IP datacenter già noto in questo progetto — v. sessione
+//   dedicata). Finché quel blocco resta, l'UNICO scrittore reale è il
+//   nuovo Vercel Cron giornaliero: senza questa eccezione la pagina
+//   /admin/dati (e l'email di avviso) segnalerebbero "obsoleta" ogni
+//   giorno tra un'esecuzione e l'altra. Se in futuro il blocco dovesse
+//   sparire da solo, questi due id tornerebbero ad aggiornarsi ogni 15
+//   minuti come prima — una soglia più larga del necessario in quel
+//   caso non farebbe comunque scattare falsi allarmi.
 export const SOGLIE_ORE_PER_ID: Record<string, number> = {
   carburanti: 36, // margine ampio sopra le 24 ore del ciclo giornaliero
+  guardiemediche: 36,
+  "pronto-soccorso": 36,
 };
 
 export function sogliaOrePer(id: string): number {

@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import { TopHeader } from "@/components/TopHeader";
 import { Footer } from "@/components/Footer";
 import { Panel } from "@/components/Panel";
-import { supabase } from "@/lib/supabase";
 import { PROVINCE, PROVINCE_LIST, type ProvinciaSlug } from "@/lib/province";
 import {
   type SnapshotProntoSoccorso,
@@ -41,6 +40,18 @@ const CENTRO_REGIONE: [number, number] = [46.0, 13.15];
 // tra le sedi di tutta la regione, non la ricerca di una sede vicina —
 // stesso principio già usato per "Tutti i comuni" nei filtri comune di
 // Farmacie/Veterinari, applicato qui al primo livello di filtro.
+//
+// Fonte dati cambiata il 16/12/2026: non più una lettura diretta dello
+// snapshot Supabase (aggiornato al massimo ogni 15 minuti dall'ingestione
+// — e fermo per settimane quando quel job resta bloccato, v.
+// claude/fvgmonitor-stato.md sessione del 16/12/2026), ma un fetch verso
+// app/api/pronto-soccorso/route.ts: un proxy server-side same-origin
+// (mai soggetto a CORS, a differenza di un fetch diretto dal browser
+// verso la Regione — verificato non disponibile) che interroga la fonte
+// al momento stesso in cui questa pagina viene aperta, poi ogni 60
+// secondi mentre resta aperta (stesso principio di polling già usato da
+// TreniPanel/lib/treni.ts) — il dato è quindi aggiornato quanto lo è la
+// fonte stessa, non più limitato dal nostro ciclo di ingestione.
 export function ProntoSoccorsoPage() {
   const [dati, setDati] = useState<SnapshotProntoSoccorso | null>(null);
   const [stato, setStato] = useState<"loading" | "ready" | "error">("loading");
@@ -55,17 +66,22 @@ export function ProntoSoccorsoPage() {
   useEffect(() => {
     let attivo = true;
     async function carica() {
-      const { data, error } = await supabase.from("snapshots").select("data").eq("id", "pronto-soccorso").single();
-      if (!attivo) return;
-      if (error || !data) {
-        setStato("error");
-        return;
+      try {
+        const res = await fetch("/api/pronto-soccorso", { cache: "no-store" });
+        if (!attivo) return;
+        if (!res.ok) {
+          setStato("error");
+          return;
+        }
+        const data = (await res.json()) as SnapshotProntoSoccorso;
+        setDati(data);
+        setStato("ready");
+      } catch {
+        if (attivo) setStato("error");
       }
-      setDati(data.data as SnapshotProntoSoccorso);
-      setStato("ready");
     }
     carica();
-    const id = setInterval(carica, 15 * 60 * 1000);
+    const id = setInterval(carica, 60 * 1000);
     return () => {
       attivo = false;
       clearInterval(id);

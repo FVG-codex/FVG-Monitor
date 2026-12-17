@@ -579,7 +579,7 @@
     "mappaAriaLabel": "Karte der Supermärkte{luogo} — entsprechende Textliste im Feld daneben"
   },
   "prontoSoccorso": {
-    "descrizione": "Wartende und in Behandlung befindliche Patienten nach Triage-Code, in Echtzeit, für alle Notaufnahmen und Erste-Hilfe-Stellen in Friuli Venezia Giulia — Quelle: Servizio Sanitario Regionale FVG, alle 15 Minuten aktualisiert. Die Telefonnummer, falls angezeigt, wurde manuell anhand einer offiziellen Quelle verifiziert (nicht von der Datenquelle veröffentlicht) — im echten Notfall immer 118 anrufen.",
+    "descrizione": "Wartende und in Behandlung befindliche Patienten nach Triage-Code, in Echtzeit, für alle Notaufnahmen und Erste-Hilfe-Stellen in Friuli Venezia Giulia — Quelle: Servizio Sanitario Regionale FVG, live aktualisiert bei jedem Öffnen dieser Seite. Die Telefonnummer, falls angezeigt, wurde manuell anhand einer offiziellen Quelle verifiziert (nicht von der Datenquelle veröffentlicht) — im echten Notfall immer 118 anrufen.",
     "nonDisponibili": "Daten zur Notaufnahme derzeit nicht verfügbar.",
     "aggiornatoAlle": "Aktualisiert um {ora}",
     "datoObsoleto": " — Daten seit über 30 Minuten nicht aktualisiert, spiegeln möglicherweise nicht die aktuelle Situation wider",

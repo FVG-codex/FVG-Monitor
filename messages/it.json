@@ -579,7 +579,7 @@
     "mappaAriaLabel": "Mappa dei supermercati{luogo} — elenco testuale equivalente nel pannello a fianco"
   },
   "prontoSoccorso": {
-    "descrizione": "Pazienti in attesa e in trattamento per codice di triage, in tempo reale, per tutte le sedi di pronto soccorso e i punti di primo intervento del Friuli Venezia Giulia — fonte: Servizio Sanitario Regionale FVG, aggiornata ogni 15 minuti. Il numero di telefono, quando indicato, è stato verificato manualmente su fonte ufficiale (non pubblicato dalla fonte dati) — in un'emergenza reale chiamare sempre il 118.",
+    "descrizione": "Pazienti in attesa e in trattamento per codice di triage, in tempo reale, per tutte le sedi di pronto soccorso e i punti di primo intervento del Friuli Venezia Giulia — fonte: Servizio Sanitario Regionale FVG, aggiornata in diretta ad ogni apertura di questa pagina. Il numero di telefono, quando indicato, è stato verificato manualmente su fonte ufficiale (non pubblicato dalla fonte dati) — in un'emergenza reale chiamare sempre il 118.",
     "nonDisponibili": "Dati pronto soccorso non disponibili al momento.",
     "aggiornatoAlle": "Aggiornato alle {ora}",
     "datoObsoleto": " — dato non aggiornato da oltre 30 minuti, potrebbe non riflettere la situazione attuale",

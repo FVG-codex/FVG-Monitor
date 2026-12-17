@@ -579,7 +579,7 @@
     "mappaAriaLabel": "Karta supermarketa{luogo} — ekvivalentni tekstualni popis u susjednoj ploči"
   },
   "prontoSoccorso": {
-    "descrizione": "Pacijenti na čekanju i u obradi prema trijažnoj oznaci, u stvarnom vremenu, za sve hitne prijeme i punktove prve pomoći u Friuli Venezia Giulia — izvor: Servizio Sanitario Regionale FVG, ažurira se svakih 15 minuta. Telefonski broj, kada je naveden, ručno je provjeren u službenom izvoru (izvor podataka ga ne objavljuje) — u hitnom slučaju uvijek nazovite 118.",
+    "descrizione": "Pacijenti na čekanju i u obradi prema trijažnoj oznaci, u stvarnom vremenu, za sve hitne prijeme i punktove prve pomoći u Friuli Venezia Giulia — izvor: Servizio Sanitario Regionale FVG, ažurira se uživo pri svakom otvaranju ove stranice. Telefonski broj, kada je naveden, ručno je provjeren u službenom izvoru (izvor podataka ga ne objavljuje) — u hitnom slučaju uvijek nazovite 118.",
     "nonDisponibili": "Podaci hitne pomoći trenutno nisu dostupni.",
     "aggiornatoAlle": "Ažurirano na {ora}",
     "datoObsoleto": "— podaci nisu ažurirani dulje od 30 minuta, možda neće odražavati trenutnu situaciju",

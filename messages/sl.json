@@ -579,7 +579,7 @@
     "mappaAriaLabel": "Zemljevid supermarketov{luogo} — enakovreden besedilni seznam v sosednji plošči"
   },
   "prontoSoccorso": {
-    "descrizione": "Bolniki, ki čakajo in so v obravnavi, po triažni kategoriji, v realnem času, za vse urgentne centre in prve pomoči v Friuli Venezia Giulia — vir: Servizio Sanitario Regionale FVG, posodobljeno vsakih 15 minut. Telefonska številka, kjer je prikazana, je bila ročno preverjena pri uradnem viru (ni objavljena s strani vira podatkov) — v resnično nujnem primeru vedno pokličite 118.",
+    "descrizione": "Bolniki, ki čakajo in so v obravnavi, po triažni kategoriji, v realnem času, za vse urgentne centre in prve pomoči v Friuli Venezia Giulia — vir: Servizio Sanitario Regionale FVG, posodobljeno v živo ob vsakem odprtju te strani. Telefonska številka, kjer je prikazana, je bila ročno preverjena pri uradnem viru (ni objavljena s strani vira podatkov) — v resnično nujnem primeru vedno pokličite 118.",
     "nonDisponibili": "Podatki o urgentnih centrih trenutno niso na voljo.",
     "aggiornatoAlle": "Posodobljeno ob {ora}",
     "datoObsoleto": " — podatek ni bil posodobljen že več kot 30 minut, morda ne odraža trenutnega stanja",

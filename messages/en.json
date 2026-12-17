@@ -579,7 +579,7 @@
     "mappaAriaLabel": "Map of supermarkets{luogo} — equivalent text listing in the panel alongside"
   },
   "prontoSoccorso": {
-    "descrizione": "Patients waiting and being treated by triage code, in real time, for all emergency departments and first-aid points in Friuli Venezia Giulia — source: Servizio Sanitario Regionale FVG, updated every 15 minutes. The phone number, where shown, was manually verified against an official source (not published by the data source) — in a real emergency always call 118.",
+    "descrizione": "Patients waiting and being treated by triage code, in real time, for all emergency departments and first-aid points in Friuli Venezia Giulia — source: Servizio Sanitario Regionale FVG, updated live each time this page is opened. The phone number, where shown, was manually verified against an official source (not published by the data source) — in a real emergency always call 118.",
     "nonDisponibili": "Emergency department data not available right now.",
     "aggiornatoAlle": "Updated at {ora}",
     "datoObsoleto": " — data not updated for over 30 minutes, may not reflect the current situation",
