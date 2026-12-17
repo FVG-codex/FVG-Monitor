@@ -12,6 +12,12 @@
 // chiave service_role per coerenza con gli altri due Cron Job e per non
 // dipendere dalle policy RLS pensate per il client pubblico.
 //
+// Applica anche applicaEccezioneSciRisultati() (17/12/2026, v. commento
+// esteso in lib/freschezza.ts) PRIMA di decidere se inviare l'email: così
+// un falso allarme di bassa stagione su "sci:risultati" non genera più
+// un avviso via email, non solo non compare più come "obsoleto" nella
+// pagina /admin/dati.
+//
 // **Quando invia l'email**: SOLO se almeno una fonte risulta obsolta
 // (scelta esplicita dell'utente: "Solo se c'è un problema" — niente
 // digest quotidiano di "tutto ok"). Se la tabella `snapshots` è
@@ -24,7 +30,7 @@ export const maxDuration = 30;
 
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { valutaFreschezza, type RigaSnapshot } from "@/lib/freschezza";
+import { valutaFreschezza, applicaEccezioneSciRisultati, type RigaSnapshot } from "@/lib/freschezza";
 import { inviaAvvisoObsolescenza, ConfigurazioneMailMancante } from "@/lib/mailer";
 
 export async function GET(request: NextRequest) {
@@ -47,7 +53,7 @@ export async function GET(request: NextRequest) {
   }
 
   const righe = (data ?? []) as RigaSnapshot[];
-  const stato = valutaFreschezza(righe);
+  const stato = await applicaEccezioneSciRisultati(supabase, valutaFreschezza(righe));
   const obsolete = stato.filter((s) => s.obsoleta);
 
   let emailInviata = false;

@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { valutaFreschezza, DATASET_STATICI, type StatoFonte, type RigaSnapshot } from "@/lib/freschezza";
+import {
+  valutaFreschezza,
+  applicaEccezioneSciRisultati,
+  DATASET_STATICI,
+  type StatoFonte,
+  type RigaSnapshot,
+} from "@/lib/freschezza";
 import { LogoutButton } from "@/components/LogoutButton";
 
 // Pagina "/admin/dati" (29/11/2026, richiesto dall'utente) — vedi
@@ -20,6 +26,13 @@ import { LogoutButton } from "@/components/LogoutButton";
 //
 // Deliberatamente SENZA TopHeader/Footer pubblici (come LoginPage.tsx):
 // non è una pagina del sito per i visitatori, solo per chi è loggato.
+//
+// "sci:risultati" (17/12/2026) passa da un controllo su misura,
+// applicaEccezioneSciRisultati() in lib/freschezza.ts, che può
+// sovrascrivere il campo "obsoleta" generico (e aggiungere una "nota"
+// mostrata sotto il nome della fonte) — v. commento esteso lì per il
+// perché: il controllo "ore trascorse" generico darebbe un falso allarme
+// in bassa stagione sciistica.
 function formattaOre(ore: number): string {
   if (ore < 1) return `${Math.round(ore * 60)} min`;
   if (ore < 48) return `${ore.toFixed(1)} h`;
@@ -46,7 +59,8 @@ export function AdminDatiPage() {
       setStato("error");
       return;
     }
-    setFonti(valutaFreschezza(data as RigaSnapshot[]));
+    const corretto = await applicaEccezioneSciRisultati(supabase, valutaFreschezza(data as RigaSnapshot[]));
+    setFonti(corretto);
     setUltimoControllo(new Date());
     setStato("ready");
   }
@@ -172,6 +186,7 @@ function TabellaFonti({ righe }: { righe: StatoFonte[] }) {
             <td className="px-4 py-2">
               {r.id}
               {r.zone ? <span className="opacity-60"> ({r.zone})</span> : null}
+              {r.nota ? <div className="text-[10px] opacity-60 mt-0.5">{r.nota}</div> : null}
             </td>
             <td className="px-4 py-2 opacity-70">{r.module ?? "—"}</td>
             <td className="px-4 py-2">{formattaData(r.updated_at)}</td>

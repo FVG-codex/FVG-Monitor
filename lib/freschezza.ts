@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 // Monitoraggio della "freschezza" dei dati (29/11/2026, richiesto
 // dall'utente: "creare una sezione di amministrazione che mi ricordi da
 // quanto tempo i vari dati non sono aggiornati e che mi mandi delle mail
@@ -43,6 +45,11 @@ export type StatoFonte = RigaSnapshot & {
   sogliaOre: number;
   oreTrascorse: number;
   obsoleta: boolean;
+  // Annotazione opzionale, usata solo dal controllo su misura per
+  // "sci:risultati" qui sotto (applicaEccezioneSciRisultati) per spiegare
+  // perché una fonte con molte ore/giorni trascorsi è comunque (o non è)
+  // da considerare obsoleta.
+  nota?: string;
 };
 
 // Soglia di default: il ciclo normale è ogni 15 minuti (GitHub Actions,
@@ -128,6 +135,125 @@ export function valutaFreschezza(righe: RigaSnapshot[], adesso: Date = new Date(
 // mano, non derivabili da alcuna query, proprio perché non lasciano
 // traccia a runtime. Usato solo per mostrarli in /admin/dati come "non
 // monitorabile" invece di tacerli.
+// -----------------------------------------------------------------------
+// Eccezione su misura per "sci:risultati" (17/12/2026, costruita dopo un
+// falso allarme reale: la fonte risultava "ferma da 99 giorni" dal 9
+// settembre 2026, ma non per un blocco o un bug. Verificato sulla pagina
+// pubblica /sci: tra il 5 settembre e il 17 dicembre 2026 non si è
+// disputata NESSUNA gara di sci in FVG (fine stagione estiva → attesa
+// della vera stagione invernale) — ingestRisultatiSci() in
+// scripts/ingest-light.mjs scrive la snapshot SOLO quando scarica i
+// risultati di una competizione nuova appena svolta (per non riempire lo
+// storico di righe identiche ogni 15 minuti), quindi per mesi non aveva
+// semplicemente nulla di nuovo da registrare — comportamento corretto,
+// non un guasto.
+//
+// Il controllo generico "ore trascorse dall'ultimo aggiornamento" non
+// può distinguere questo caso da un vero blocco: l'intervallo tra una
+// gara e l'altra è irregolare (può essere di mesi in bassa stagione) e
+// nessuna soglia fissa in ore ha senso qui. L'unico controllo sensato è
+// diverso: confrontare `sci:risultati` con `sci:calendario` (che invece
+// si riscrive ad ogni esecuzione, quindi la sua freschezza generica resta
+// valida) e segnalare obsoleto SOLO se esiste una gara già svolta — con
+// qualche giorno di margine per la pubblicazione dei risultati, v.
+// SCI_RISULTATI_MARGINE_GIORNI — che NON compare ancora, completa, nella
+// cache dei risultati. Quello sì sarebbe un segnale di blocco vero, in
+// piena stagione come fuori.
+//
+// Richiede una query aggiuntiva (lettura della colonna `data`, non solo i
+// metadati) SOLO per questi due id — non cambia valutaFreschezza() per
+// tutte le altre fonti. Va chiamata da entrambi i punti che oggi usano
+// valutaFreschezza() (components/AdminDatiPage.tsx con il client anon,
+// app/api/cron/controllo-obsolescenza/route.ts con il client
+// service_role), subito dopo: qui serve solo una SELECT, già permessa a
+// entrambi sulla stessa tabella `snapshots`.
+export const SCI_RISULTATI_MARGINE_GIORNI = 5; // giorni di margine prima di considerare "in ritardo" i risultati di una gara appena svolta
+
+type GaraCalendarioSci = {
+  id: string | null;
+  data: string | null; // ISO AAAA-MM-GG, v. mappaGaraSci() in scripts/ingest-light.mjs
+  svolta: boolean;
+  nome?: string | null;
+};
+
+type SnapshotCalendarioSci = { gare?: GaraCalendarioSci[] } | null | undefined;
+type SnapshotRisultatiSci = { competizioni?: Record<string, { completo?: boolean }> } | null | undefined;
+
+function sottraiGiorniIso(oggiIso: string, giorni: number): string {
+  // Ancorato a mezzogiorno UTC, stesso accorgimento già usato in
+  // scripts/ingest-light.mjs per evitare che l'aggiunta/sottrazione di
+  // giorni scavalchi un cambio di ora legale.
+  const d = new Date(`${oggiIso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - giorni);
+  return d.toISOString().slice(0, 10);
+}
+
+// Firma minima richiesta sul client Supabase passato da chi chiama,
+// tipizzata su `SupabaseClient` di @supabase/supabase-js (stesso import
+// usato sia da lib/supabase.ts — chiave anon — sia dalle route Cron —
+// chiave service_role: entrambe le chiamate restituiscono lo stesso tipo
+// coi generici di default, nessun tipo `Database` personalizzato in
+// questo progetto).
+// Tipizzato su `SupabaseClient` reale di @supabase/supabase-js (non su
+// un'interfaccia ad-hoc): confrontare un'interfaccia scritta a mano con i
+// tipi generati/sovraccaricati di `.from().select().eq()` mandava in
+// stallo il compilatore (errore TS2589, "Type instantiation is
+// excessively deep") — usare lo stesso tipo reale di entrambi i
+// chiamanti evita il controllo di compatibilità strutturale.
+export async function applicaEccezioneSciRisultati(
+  supabase: SupabaseClient,
+  stato: StatoFonte[],
+  adesso: Date = new Date()
+): Promise<StatoFonte[]> {
+  const riga = stato.find((s) => s.id === "sci:risultati");
+  if (!riga) return stato; // niente da fare se la fonte non è nemmeno presente
+
+  try {
+    const [rCalendario, rRisultati] = await Promise.all([
+      supabase.from("snapshots").select("data").eq("id", "sci:calendario"),
+      supabase.from("snapshots").select("data").eq("id", "sci:risultati"),
+    ]);
+
+    const rigaCalendario = (rCalendario.data as { data: SnapshotCalendarioSci }[] | null)?.[0];
+    const rigaRisultati = (rRisultati.data as { data: SnapshotRisultatiSci }[] | null)?.[0];
+
+    if (rCalendario.error || rRisultati.error || !rigaCalendario || !rigaRisultati) {
+      // Lettura fallita o riga mancante: non possiamo verificare, meglio
+      // tenere il responso generico (fail-safe) piuttosto che nascondere
+      // un problema per un errore di rete/configurazione.
+      return stato;
+    }
+
+    const gare = rigaCalendario.data?.gare ?? [];
+    const competizioni = rigaRisultati.data?.competizioni ?? {};
+
+    const oggiIso = adesso.toISOString().slice(0, 10);
+    const sogliaData = sottraiGiorniIso(oggiIso, SCI_RISULTATI_MARGINE_GIORNI);
+
+    const idGiaVisti = new Set<string>();
+    const mancanti: { id: string; nome: string | null }[] = [];
+    for (const g of gare) {
+      if (!g.svolta || !g.id || !g.data) continue;
+      if (g.data > sogliaData) continue; // troppo recente, margine di pubblicazione non ancora scaduto
+      if (idGiaVisti.has(g.id)) continue;
+      idGiaVisti.add(g.id);
+      if (!competizioni[g.id]?.completo) {
+        mancanti.push({ id: g.id, nome: g.nome ?? null });
+      }
+    }
+
+    const obsoleta = mancanti.length > 0;
+    const nota = obsoleta
+      ? `risultati mancanti: ${mancanti.map((m) => m.nome ?? m.id).join(", ")}`
+      : "nessuna gara svolta in attesa di risultati";
+
+    return stato.map((s) => (s.id === "sci:risultati" ? { ...s, obsoleta, nota } : s));
+  } catch {
+    // Qualunque errore imprevisto: fail-safe, risposta generica invariata.
+    return stato;
+  }
+}
+
 export const DATASET_STATICI = [
   { nome: "Cliniche veterinarie/ambulatori (Cliniche)", percorso: "lib/cliniche.ts" },
   { nome: "Dentisti", percorso: "lib/dentisti.ts" },

@@ -2356,11 +2356,26 @@ async function ingestFiumi() {
 // ---------------------------------------------------------------------
 
 // ---------------------------------------------------------------------
-// LIVELLO MARE — stessa API PC FVG, sensore "LIV_MARE_IGM42" (m, datum
+// LIVELLO MARE — stessa API PC FVG, sensore livello mare (m, datum
 // geodetico IGM42). Rilevante soprattutto per Trieste (fenomeno
 // dell'acqua alta), ma disponibile anche per Grado e Lignano — le 3
 // stazioni costiere della regione. Sensore risolto dinamicamente per
 // coerenza con gli altri moduli, anche se finora sempre con id 86.
+//
+// **17/12/2026 — causa radice di "mare:*"/"maree-osservate:*" ferme dal
+// 9/11/2026 21:58 (stesso istante esatto per tutte e 6 le fonti, mai
+// un blocco per IP: vento/pioggia/temperatura/fiume, stessa API PC FVG,
+// hanno continuato ad aggiornarsi regolarmente)**: il codice del sensore
+// è stato rinominato lato fonte da "LIV_MARE_IGM42" a "LIV_MARE_IGM"
+// (id sensore invariato, 86, su tutte e 3 le stazioni — verificato dal
+// vivo su /api/stations/{502,68,77}/sensors il 17/12/2026). Il
+// `.find(s => s.code === "LIV_MARE_IGM42")` qui sotto e nella funzione
+// gemella ingestMareeOsservateStazione() non trovava quindi più alcun
+// sensore, per nessuna delle 3 stazioni, da quel momento — un cambio di
+// contratto della fonte, non un blocco né un guasto nostro. Risolto
+// confrontando con un prefisso ("LIV_MARE_IGM...") invece di una
+// stringa esatta, per non ripetere lo stesso guasto silenzioso se la
+// fonte dovesse cambiare ancora il suffisso in futuro.
 // ---------------------------------------------------------------------
 
 const STAZIONI_MARE = [
@@ -2371,7 +2386,7 @@ const STAZIONI_MARE = [
 
 async function ingestMareStazione(stazione) {
   const sensori = await sensoriStazione(stazione.id);
-  const idLivello = sensori.find((s) => s.code === "LIV_MARE_IGM42")?.id ?? null;
+  const idLivello = sensori.find((s) => s.code.startsWith("LIV_MARE_IGM"))?.id ?? null;
   if (!idLivello) {
     console.warn(`Stazione "${stazione.nome}" non ha il sensore livello mare — salto`);
     return;
@@ -2497,7 +2512,7 @@ function dtPcFvgAIso(dt) {
 
 async function ingestMareeOsservateStazione(stazione) {
   const sensori = await sensoriStazione(stazione.id);
-  const idLivello = sensori.find((s) => s.code === "LIV_MARE_IGM42")?.id ?? null;
+  const idLivello = sensori.find((s) => s.code.startsWith("LIV_MARE_IGM"))?.id ?? null;
   if (!idLivello) {
     console.warn(`Maree osservate: stazione "${stazione.nome}" non ha il sensore livello mare — salto`);
     return;
