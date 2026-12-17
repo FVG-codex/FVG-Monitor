@@ -81,10 +81,31 @@ export const SOGLIA_ORE_DEFAULT = 4;
 //   sparire da solo, questi due id tornerebbero ad aggiornarsi ogni 15
 //   minuti come prima — una soglia più larga del necessario in quel
 //   caso non farebbe comunque scattare falsi allarmi.
+// "turismofvg:*"/"piste-ciclabili-turismofvg-*"/"eventi:turismofvg"
+// (17/12/2026): stesso motivo di guardiemediche/pronto-soccorso qui sopra
+// — i job equivalenti in scripts/ingest-light.mjs restano attivi ma
+// bloccati da GitHub Actions per lo stesso dominio (www.turismofvg.it),
+// e l'unico scrittore reale per ora è il nuovo Vercel Cron giornaliero
+// app/api/cron/turismofvg/route.ts. "piste-ciclabili-geocoding" NON è
+// qui elencato apposta: quella fonte interroga Nominatim (OSM), non
+// turismofvg.it, causa radice diversa non coperta da questa route.
 export const SOGLIE_ORE_PER_ID: Record<string, number> = {
   carburanti: 36, // margine ampio sopra le 24 ore del ciclo giornaliero
   guardiemediche: 36,
   "pronto-soccorso": 36,
+  "turismofvg:agriturismi": 36,
+  "turismofvg:affittacamere": 36,
+  "turismofvg:bb": 36,
+  "turismofvg:campeggi": 36,
+  "turismofvg:alberghi-diffusi": 36,
+  "turismofvg:sociali": 36,
+  "turismofvg:marina": 36,
+  "turismofvg:rifugi": 36,
+  "piste-ciclabili-turismofvg-r": 36,
+  "piste-ciclabili-turismofvg-p": 36,
+  "piste-ciclabili-turismofvg-c": 36,
+  "piste-ciclabili-turismofvg-m": 36,
+  "eventi:turismofvg": 36,
 };
 
 export function sogliaOrePer(id: string): number {

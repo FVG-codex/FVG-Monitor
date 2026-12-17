@@ -15,6 +15,10 @@
       "schedule": "0 5 * * *"
     },
     {
+      "path": "/api/cron/turismofvg",
+      "schedule": "0 6 * * *"
+    },
+    {
       "path": "/api/cron/carburanti",
       "schedule": "0 8 * * *"
     },
