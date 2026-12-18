@@ -17,7 +17,7 @@ import { COLORI, dataEstesa, escapeHtml, leggiSnapshots, oreDa, troncaTesto } fr
 import type { ContenutoSocial, GeneratoreSocial } from "./tipi";
 import { EMOJI_METEO, GEO_BBOX, SAGOMA_BBOX, SAGOMA_FVG, SVG_METEO, type IconaMeteo } from "./risorseMappa";
 
-type ZonaOsmer = { nome: string | null; cielo: string | null; pioggia: string | null; temporale: string | null; nebbia?: string | null };
+type ZonaOsmer = { nome: string | null; cielo: string | null; pioggia: string | null; temporale: string | null; nebbia?: string | null; neve?: string | null };
 type PerCitta = { cielo: string | null; pioggia: string | null; temporale: string | null; tmin: string | null; tmax: string | null };
 type Scadenza = {
   giorno: "OGGI" | "DOMANI" | "DOPODOMANI" | string;
@@ -133,14 +133,17 @@ function descrizioneZona(s: Scadenza, punto: PuntoMappa): ZonaOsmer | PerCitta |
  * un'icona. Il vocabolario OSMER non è documentato in modo formale: si
  * cercano parole chiave, dalla condizione più "forte" alla più debole.
  */
-export function classificaIcona(z: (Pick<PerCitta, "cielo" | "pioggia" | "temporale"> & { nebbia?: string | null }) | undefined): IconaMeteo {
+export function classificaIcona(
+  z: (Pick<PerCitta, "cielo" | "pioggia" | "temporale"> & { nebbia?: string | null; neve?: string | null }) | undefined
+): IconaMeteo {
   const cielo = (z?.cielo ?? "").toLowerCase();
   const pioggia = (z?.pioggia ?? "").toLowerCase();
   const temporale = (z?.temporale ?? "").toLowerCase();
   const assente = (s: string) => !s || /assent|nessun|^no\b|^-$|non previst/.test(s);
 
   if (!assente(temporale)) return "temporale";
-  if (/neve|nevicat|nevischio/.test(pioggia) || /neve|nevicat/.test(cielo)) return "neve";
+  // campo NEVE_DESCRIZIONE dell'XML (dal 18/12/2026) + vecchio controllo testuale
+  if ((z?.neve ?? "").trim() || /neve|nevicat|nevischio/.test(pioggia) || /neve|nevicat/.test(cielo)) return "neve";
   if (!assente(pioggia)) {
     const deboleOLocale = /debol|isolat|local|spars|brev|possibil|occasional/.test(pioggia);
     return deboleOLocale && !/copert/.test(cielo) ? "rovesci" : "pioggia";
@@ -178,9 +181,14 @@ function rigaIcone(sel: Selezione): string | null {
     .join(" · ");
 }
 
+/** "7" → "7°", "6/9" (intervallo OSMER) → "6–9°". */
 function gradi(v: string | null): string {
   if (!v || v === "n.d.") return "–";
-  return `${v.replace(/\s*°?\s*C?$/i, "")}°`;
+  return `${v.replace(/\s*°?\s*C?$/i, "").replace(/\s*\/\s*/, "–")}°`;
+}
+
+function èIntervallo(v: string | null): boolean {
+  return Boolean(v && /\d\s*[/–-]\s*\d/.test(v));
 }
 
 function righePm10(pm10: Pm10 | null): { nome: string; valore: string; superamento: boolean }[] {
@@ -212,9 +220,9 @@ function datiDemo(giorno: string): DatiMeteoMattino {
             "Cielo in prevalenza poco nuvoloso con qualche foschia al mattino in pianura. Nel pomeriggio aumento della nuvolosità sui monti, senza precipitazioni. Sulla costa soffierà Bora moderata, a tratti sostenuta a Trieste. Temperature in lieve calo rispetto a ieri.",
           per_citta: {
             pordenone: { cielo: "nuvoloso", pioggia: "debole", temporale: "assente", tmin: "2", tmax: "11" },
-            udine: { cielo: "variabile", pioggia: "assente", temporale: "assente", tmin: "2", tmax: "11" },
+            udine: { cielo: "variabile", pioggia: "assente", temporale: "assente", tmin: "6/9", tmax: "10/13" },
             gorizia: { cielo: "poco nuvoloso", pioggia: "assente", temporale: "assente", tmin: "2", tmax: "11" },
-            trieste: { cielo: "sereno", pioggia: "assente", temporale: "assente", tmin: "7", tmax: "12" },
+            trieste: { cielo: "sereno", pioggia: "assente", temporale: "assente", tmin: "8/11", tmax: "12/14" },
           },
           per_zona: {
             A1: { nome: "Alpi Carniche", cielo: "nuvoloso", pioggia: "", temporale: "", nebbia: "" },
@@ -308,16 +316,35 @@ function cardConMappa(
       }}
     >
       <div style={etichettaStile}>{etichetta}</div>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: "4px" }}>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", fontFamily: "Barlow", fontSize: "24px", color: COLORI.inkFaint }}>MIN</div>
-          <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "80px", lineHeight: 1, color: COLORI.cool }}>{gradi(t.tmin)}</div>
+      {èIntervallo(t.tmin) || èIntervallo(t.tmax) ? (
+        // OSMER spesso dà un intervallo per fascia ("6/9"): su due righe
+        // non entra affiancato nel riquadro largo 300px (visto sulla prima
+        // card reale del 18/12/2026)
+        <div style={{ display: "flex", flexDirection: "column", marginTop: "6px", gap: "4px" }}>
+          {[
+            ["MIN", t.tmin, COLORI.cool],
+            ["MAX", t.tmax, COLORI.warm],
+          ].map(([nome, v, colore]) => (
+            <div key={nome} style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", fontFamily: "Barlow", fontSize: "24px", color: COLORI.inkFaint }}>{nome}</div>
+              <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "68px", lineHeight: 1.05, color: colore as string }}>
+                {gradi(v)}
+              </div>
+            </div>
+          ))}
         </div>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", fontFamily: "Barlow", fontSize: "24px", color: COLORI.inkFaint }}>MAX</div>
-          <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "80px", lineHeight: 1, color: COLORI.warm }}>{gradi(t.tmax)}</div>
+      ) : (
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: "4px" }}>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", fontFamily: "Barlow", fontSize: "24px", color: COLORI.inkFaint }}>MIN</div>
+            <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "80px", lineHeight: 1, color: COLORI.cool }}>{gradi(t.tmin)}</div>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", fontFamily: "Barlow", fontSize: "24px", color: COLORI.inkFaint }}>MAX</div>
+            <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "80px", lineHeight: 1, color: COLORI.warm }}>{gradi(t.tmax)}</div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 
@@ -460,8 +487,11 @@ export const meteoMattino: GeneratoreSocial<DatiMeteoMattino> = {
     if (!sel) {
       return { tipo: this.tipo, giorno, pronto: false, motivo: "Previsioni OSMER per oggi non ancora disponibili", testi: vuoto };
     }
-    if (oreDa(dati.meteoAggiornatoIl) > 6) {
-      return { tipo: this.tipo, giorno, pronto: false, motivo: "Snapshot meteo più vecchio di 6 ore (ingestione ferma?)", testi: vuoto };
+    // 12 ore e non 6 (18/12/2026): il cron "ogni 15 minuti" di GitHub
+    // Actions in pratica parte ogni 2-6 ore, e il bollettino OSMER cambia
+    // comunque una volta al giorno. Oltre le 12 ore l'ingestione è ferma.
+    if (oreDa(dati.meteoAggiornatoIl) > 12) {
+      return { tipo: this.tipo, giorno, pronto: false, motivo: "Snapshot meteo più vecchio di 12 ore (ingestione ferma?)", testi: vuoto };
     }
     // PM10 facoltativo: se è vecchio (>48h) lo si omette invece di bloccare il post
     const pm = oreDa(dati.pm10AggiornatoIl) <= 48 ? righePm10(dati.pm10) : [];
@@ -567,13 +597,13 @@ export const meteoMattino: GeneratoreSocial<DatiMeteoMattino> = {
         <div style={{ display: "flex", alignItems: "baseline", gap: "34px", marginTop: "6px" }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: "10px" }}>
             <div style={{ display: "flex", fontFamily: "Barlow", fontSize: "26px", color: COLORI.inkFaint }}>MIN</div>
-            <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "84px", color: COLORI.cool }}>
+            <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: èIntervallo(t.tmin) ? "60px" : "84px", color: COLORI.cool }}>
               {gradi(t.tmin)}
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: "10px" }}>
             <div style={{ display: "flex", fontFamily: "Barlow", fontSize: "26px", color: COLORI.inkFaint }}>MAX</div>
-            <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "84px", color: COLORI.warm }}>
+            <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: èIntervallo(t.tmax) ? "60px" : "84px", color: COLORI.warm }}>
               {gradi(t.tmax)}
             </div>
           </div>

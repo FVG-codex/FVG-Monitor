@@ -55,7 +55,15 @@ export function escapeHtml(s: string): string {
 export async function leggiSnapshots(ids: string[]): Promise<Record<string, { data: any; updated_at: string }>> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const chiave = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
-  const supabase = createClient(url, chiave, { auth: { persistSession: false } });
+  // cache: "no-store" esplicito (18/12/2026): senza, la Data Cache di
+  // Next/Vercel teneva in memoria la PRIMA risposta di Supabase e la card
+  // continuava a usare uno snapshot vecchio di ore (zone montane mancanti
+  // anche con i dati già aggiornati su Supabase). `dynamic = "force-dynamic"`
+  // nelle route non bastava per le fetch fatte da supabase-js.
+  const supabase = createClient(url, chiave, {
+    auth: { persistSession: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
+  });
   const { data, error } = await supabase.from("snapshots").select("id, data, updated_at").in("id", ids);
   if (error) throw new Error(`Lettura snapshots fallita: ${error.message}`);
   return Object.fromEntries((data ?? []).map((r) => [r.id as string, { data: r.data, updated_at: r.updated_at as string }]));
