@@ -12,6 +12,8 @@
 // OFL), file .woff in public/fonts/social/ — satori (il motore di
 // next/og) non legge il formato woff2 usato da next/font.
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 export const runtime = "nodejs";
 export const maxDuration = 30;
 

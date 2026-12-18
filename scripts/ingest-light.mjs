@@ -338,6 +338,9 @@ async function ingestMeteo() {
         pioggia: testo(z.PIOGGIA_DESCRIZIONE),
         temporale: testo(z.TEMPORALE_DESCRIZIONE),
         nebbia: testo(z.NEBBIA_DESCRIZIONE),
+        // NEVE_DESCRIZIONE è un campo a sé (es. "abbondante"), non dentro
+        // PIOGGIA_DESCRIZIONE — verificato sull'XML del 17/12/2026
+        neve: testo(z.NEVE_DESCRIZIONE),
       };
     }
 

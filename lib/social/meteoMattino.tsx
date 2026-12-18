@@ -17,7 +17,7 @@ import { COLORI, dataEstesa, escapeHtml, leggiSnapshots, oreDa, troncaTesto } fr
 import type { ContenutoSocial, GeneratoreSocial } from "./tipi";
 import { EMOJI_METEO, GEO_BBOX, SAGOMA_BBOX, SAGOMA_FVG, SVG_METEO, type IconaMeteo } from "./risorseMappa";
 
-type ZonaOsmer = { nome: string | null; cielo: string | null; pioggia: string | null; temporale: string | null; nebbia?: string | null };
+type ZonaOsmer = { nome: string | null; cielo: string | null; pioggia: string | null; temporale: string | null; nebbia?: string | null; neve?: string | null };
 type PerCitta = { cielo: string | null; pioggia: string | null; temporale: string | null; tmin: string | null; tmax: string | null };
 type Scadenza = {
   giorno: "OGGI" | "DOMANI" | "DOPODOMANI" | string;
@@ -133,14 +133,17 @@ function descrizioneZona(s: Scadenza, punto: PuntoMappa): ZonaOsmer | PerCitta |
  * un'icona. Il vocabolario OSMER non è documentato in modo formale: si
  * cercano parole chiave, dalla condizione più "forte" alla più debole.
  */
-export function classificaIcona(z: (Pick<PerCitta, "cielo" | "pioggia" | "temporale"> & { nebbia?: string | null }) | undefined): IconaMeteo {
+export function classificaIcona(
+  z: (Pick<PerCitta, "cielo" | "pioggia" | "temporale"> & { nebbia?: string | null; neve?: string | null }) | undefined
+): IconaMeteo {
   const cielo = (z?.cielo ?? "").toLowerCase();
   const pioggia = (z?.pioggia ?? "").toLowerCase();
   const temporale = (z?.temporale ?? "").toLowerCase();
   const assente = (s: string) => !s || /assent|nessun|^no\b|^-$|non previst/.test(s);
 
   if (!assente(temporale)) return "temporale";
-  if (/neve|nevicat|nevischio/.test(pioggia) || /neve|nevicat/.test(cielo)) return "neve";
+  // campo NEVE_DESCRIZIONE dell'XML (dal 18/12/2026) + vecchio controllo testuale
+  if ((z?.neve ?? "").trim() || /neve|nevicat|nevischio/.test(pioggia) || /neve|nevicat/.test(cielo)) return "neve";
   if (!assente(pioggia)) {
     const deboleOLocale = /debol|isolat|local|spars|brev|possibil|occasional/.test(pioggia);
     return deboleOLocale && !/copert/.test(cielo) ? "rovesci" : "pioggia";

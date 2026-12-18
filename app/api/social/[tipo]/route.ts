@@ -12,6 +12,8 @@
 // middleware.ts), quindi restano raggiungibili anche con la variante
 // "con password" del sito.
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 export const runtime = "nodejs";
 
 import { NextRequest, NextResponse } from "next/server";
