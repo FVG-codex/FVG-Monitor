@@ -5785,6 +5785,16 @@ dati Supabase reali, che i due nuovi pannelli mostrino i conteggi veri
 sotto-sezione domenica (avviso vs. elenco) rispecchi quanto già
 verificato per la pagina dedicata.
 
+**Correzione dello stesso giorno (20/12/2026)**: l'utente ha chiesto di
+mettere il riquadro "Farmacie di turno" SOPRA "Farmacie aperte
+domenica" (prima stava più in basso, dopo "Viabilità"). Spostato il
+pannello (span={3}, a tutta larghezza) subito prima della riga con
+"Farmacie aperte domenica"/"Guardie mediche"/TGR — essendo a tutta
+larghezza chiude sempre una riga da solo, quindi lo spostamento non
+tocca la matematica delle colonne, solo l'ordine verticale. Riverificato
+con build pulita e nuovo screenshot: ordine corretto, nessuna cella
+vuota.
+
 ## Idee future (annotate, non richieste esplicitamente per l'implementazione)
 
 - **Strutture ricettive — implementate il 26/08/2026** (vedi sezioni dedicate sopra): hub + 8 pagine, arricchimento contatti da OpenStreetMap lo stesso giorno, poi scraping incrementale turismofvg.it per gli Agriturismi (sempre 26/08/2026, vedi "Agriturismi — scraping incrementale turismofvg.it" sopra per i dettagli — DevTools fornito dall'utente, stesso metodo già servito per Tennis/Sci/Autobus). **Prossimo passo su questo modulo**: estendere lo scraping turismofvg.it alle altre 7 categorie (B&B, Affittacamere, Campeggi, Alberghi Diffusi, Sociali, Marina, Rifugi) — richiede prima di verificare che URL/etichette HTML siano gli stessi osservati per Agriturismi (non garantito), idealmente con un altro campione reale fornito dall'utente per categoria prima di aggiungerla a `TURISMOFVG_CATEGORIE`.

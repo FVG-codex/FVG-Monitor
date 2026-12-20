@@ -75,7 +75,8 @@ export default async function Home() {
             homepage non aveva nessun heading, solo il logo testuale
             nell'header (non marcato come h1). Design visivo invariato. */}
         <h1 className="sr-only">{t("title")}</h1>
-        {/* Ordine dei pannelli (20/12/2026, aggiornato il 24/11/2026 e il
+        {/* Ordine dei pannelli (20/12/2026, aggiornato due volte lo
+            stesso giorno, e in precedenza il 24/11/2026 e il
             17/11/2026) — riordinato per chiudere ogni riga della griglia
             a 3 colonne senza buchi grigi vuoti (segnalato dall'utente
             con screenshot: celle vuote dopo "Viabilità"+"Carburanti" e
@@ -103,6 +104,13 @@ export default async function Home() {
             (stesso ambito "serve aiuto ora" delle farmacie, scelto
             dall'utente tra alcune proposte — Rifiuti/Treni/Webcam le
             alternative scartate).
+            "Farmacie di turno" SPOSTATO (20/12/2026, stesso giorno,
+            richiesto dall'utente) da dopo "Viabilità" a PRIMA di
+            "Farmacie aperte domenica" — essendo a tutta larghezza
+            (span={3}) chiude sempre una riga da solo, quindi lo
+            spostamento cambia solo l'ordine visivo verticale, non la
+            matematica delle colonne (vedi nota sul pannello stesso,
+            più sotto).
             Somma delle "unità" di colonna: 12 pannelli normali (2+1+1+
             1+1+1+1+1+2+1 = 12, invariata: Voli(2) sostituito da
             Farmacie-domenica(1)+Guardie-mediche(1)) + Farmacie di turno
@@ -146,6 +154,26 @@ export default async function Home() {
             <SoleLunaPanel />
           </Panel>
 
+          {/* A tutta larghezza (span={3}, 17/11/2026) — vedi il
+              commento esteso sopra la griglia per il motivo della
+              scelta a tutta larghezza invece che a 1 colonna. Nessun
+              linkLabel/linkHref sul Panel: a differenza degli altri
+              pannelli con link esterno (quella prop apre sempre in una
+              nuova scheda, vedi Panel.tsx), qui il link è interno al
+              sito (/farmacie-di-turno) — stesso motivo per cui anche
+              BlsdHomeRiepilogo.tsx mette il proprio Link dentro al
+              componente invece di usare quella prop.
+              Spostato qui (20/12/2026, richiesto dall'utente) PRIMA del
+              pannello "Farmacie aperte domenica" sotto: essendo a tutta
+              larghezza (span={3}) chiude sempre una riga da solo, quindi
+              può stare ovunque nell'ordine del markup senza intaccare
+              l'accoppiamento degli altri pannelli (vedi commento esteso
+              sopra la griglia) — unico impatto dello spostamento è
+              l'ordine visivo verticale. */}
+          <Panel title={t("panels.farmacie")} span={3}>
+            <FarmacieTurnoHomeRiepilogo />
+          </Panel>
+
           <Panel title={t("panels.farmacieDomenica")}>
             <FarmacieDomenicaHomeRiepilogo />
           </Panel>
@@ -164,19 +192,6 @@ export default async function Home() {
 
           <Panel title={t("panels.viabilita")} linkLabel={t("panels.viabilitaLink")} linkHref="https://infoviaggiando.it">
             <ViabilitaPanel />
-          </Panel>
-
-          {/* A tutta larghezza (span={3}, 17/11/2026) — vedi il
-              commento esteso sopra la griglia per il motivo della
-              scelta a tutta larghezza invece che a 1 colonna. Nessun
-              linkLabel/linkHref sul Panel: a differenza degli altri
-              pannelli con link esterno (quella prop apre sempre in una
-              nuova scheda, vedi Panel.tsx), qui il link è interno al
-              sito (/farmacie-di-turno) — stesso motivo per cui anche
-              BlsdHomeRiepilogo.tsx mette il proprio Link dentro al
-              componente invece di usare quella prop. */}
-          <Panel title={t("panels.farmacie")} span={3}>
-            <FarmacieTurnoHomeRiepilogo />
           </Panel>
 
           {/* A tutta larghezza (span={3}, 24/11/2026): con tutti gli
