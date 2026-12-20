@@ -42,6 +42,45 @@ export function diTurnoOggi(f: VoceFarmacia): boolean {
   return f.orariOggi.some((o) => o.tipo === "turno");
 }
 
+// "Aperta domenica" (20/12/2026, richiesto dall'utente): a differenza di
+// diTurnoOggi() sopra, qui contano TUTTE le fasce di oggi, normali
+// incluse — non solo quelle di turno. Verificato sul dataset reale di
+// una domenica (20/12/2026): oltre alle farmacie di turno (42 fasce
+// all'indice 0), alcune farmacie hanno anche un vero orario "normale" la
+// domenica (es. quelle dentro centri commerciali/ospedali) — andrebbero
+// perse con un filtro solo-turno, mentre la domanda dell'utente era
+// "quali farmacie sono APERTE domenica", non "quali sono di turno".
+export function apertaOggi(f: VoceFarmacia): boolean {
+  return f.orariOggi.length > 0;
+}
+
+// Prossima domenica, oggi compresa se oggi è già domenica (20/12/2026,
+// richiesto dall'utente per la sotto-sezione "Farmacie aperte questa
+// domenica"). Riceve la data "YYYY-MM-DD" già in fuso Europe/Rome (es.
+// da adessoEuropeRome().slice(0, 10) o da SnapshotFarmacie.data) — non
+// fa conversioni di fuso proprie, stessa convenzione di formattaData()
+// in FarmaciePage.tsx: una data pura va trattata come UTC mezzanotte per
+// evitare di applicare un fuso una seconda volta.
+//
+// IMPORTANTE (vedi anche FarmacieDomenicaPage.tsx): il dataset Socrata
+// "Farmacie di turno" copre solo "oggi + un po' di domani" (vedi nota in
+// ingestFarmacie(), scripts/ingest-light.mjs) — NON esiste una
+// programmazione anticipata di settimane. Verificato dal vivo il
+// 20/12/2026 (una domenica): interrogando tutte le fasce orarie fino
+// all'indice 16, la data più lontana nel futuro presente in TUTTO il
+// dataset era "domani", mai oltre. Questa funzione calcola comunque la
+// data della prossima domenica (serve per sapere QUALE domenica
+// mostrare, e per l'etichetta da mostrare quando non è ancora
+// disponibile) — il confronto con la data reale della snapshot
+// (`SnapshotFarmacie.data`) decide se i dati esistono già o no.
+export function prossimaDomenicaEuropeRome(oggiIso: string): string {
+  const d = new Date(`${oggiIso}T00:00:00Z`);
+  const giornoSettimana = d.getUTCDay(); // 0 = domenica, 1 = lunedì, ... 6 = sabato
+  const giorniDaAggiungere = giornoSettimana === 0 ? 0 : 7 - giornoSettimana;
+  d.setUTCDate(d.getUTCDate() + giorniDaAggiungere);
+  return d.toISOString().slice(0, 10);
+}
+
 // Estrae "HH:MM" direttamente dalla stringa ISO, senza passare da Date
 // (stesso motivo documentato in ingest-light.mjs: non è garantito che
 // l'ora nel dataset sia UTC, e gli orari osservati sono coerenti solo

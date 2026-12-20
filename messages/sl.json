@@ -599,15 +599,20 @@
   "farmacie": {
     "titoloTurno": "Dežurne lekarne",
     "titoloTutte": "Vse lekarne",
+    "titoloDomenica": "Lekarne, odprte ob nedeljah",
     "descrizioneTurno": "Lekarne s posebnim (dežurnim) delovnim časom danes",
     "descrizioneTutte": "Celoten seznam lekarn",
+    "descrizioneDomenica": "Lekarne, odprte naslednjo nedeljo",
     "paragrafoBase": "{descrizione}{data} v Friuli Venezia Giulia — vir: Regione Autonoma FVG (dati.friuliveneziagiulia.it), posodobljeno dnevno ob 1.00.",
     "noteTurno": " Ne vključuje rednega delovnega časa lekarn, le današnja posebna dežurstva.",
     "noteTutte": " Prikazan delovni čas je današnji (redni in morebitni posebni dežurni čas) — vir ne objavlja fiksnega tedenskega urnika, le dnevno posodobitev.",
+    "noteDomenica": " Vključuje posebni (dežurni) delovni čas in morebitni redni nedeljski delovni čas — seznam se samodejno posodobi vsak teden, takoj ko Dežela objavi podatke (običajno v soboto zvečer ali isto noč).",
+    "nonAncoraPubblicato": "Lekarn, odprtih {data}, Dežela še ni objavila — podatki so običajno na voljo v soboto zvečer ali isto noč. Ta stran se bo samodejno posodobila, ko bodo podatki na voljo.",
     "caricamentoFarmacie": "Nalaganje lekarn…",
     "nonDisponibili": "Podatki o lekarnah trenutno niso na voljo.",
     "nessunaDiTurno": "Danes ni dežurne lekarne{luogo}.",
     "nessunaTrovata": "Ni bila najdena nobena lekarna{luogo}.",
+    "nessunaDomenica": "Nobena lekarna ni odprta ob nedeljah{luogo}.",
     "orarioNonDisponibile": "Delovni čas ni na voljo",
     "mappaAriaLabel": "Zemljevid lekarn{luogo} — enakovreden besedilni seznam v sosednji plošči"
   },
@@ -668,15 +673,15 @@
       "viabilitaLink": "InfoViaggiando →",
       "carburanti": "Cene goriva",
       "carburantiLink": "MIMIT →",
-      "voli": "Trieste Airport",
-      "voliLink": "Vsi leti →",
       "tgr": "TGR FVG",
       "eventi": "Prireditve v regiji",
       "eventiLink": "Vse →",
       "blsd": "AED · Defibrilatorji",
-      "farmacie": "Dežurne lekarne"
+      "farmacie": "Dežurne lekarne",
+      "guardieMediche": "Dežurna zdravstvena služba",
+      "farmacieDomenica": "Lekarne, odprte ob nedeljah"
     },
-    "fonti": "Viri: OSMER ARPA FVG · ANSA FVG · Protezione Civile FVG (CC BY 4.0) · InfoViaggiando · Turismo FVG · RAI TGR FVG · Trieste Airport",
+    "fonti": "Viri: OSMER ARPA FVG · ANSA FVG · Protezione Civile FVG (CC BY 4.0) · InfoViaggiando · Turismo FVG · RAI TGR FVG · Regione Autonoma FVG",
     "tgrCta": "Oglejte si zadnjo informativno oddajo",
     "ambiente": {
       "bora": "Burja · Veter in dež",
@@ -685,6 +690,19 @@
       "livelli": "Vodostaj morja in rek",
       "mare": "Morje",
       "balneazione": "Kakovost kopalnih voda"
+    },
+    "guardieMediche": {
+      "caricamento": "Nalaganje dežurnih zdravnikov…",
+      "nonDisponibili": "Podatki o dežurni službi trenutno niso na voljo.",
+      "sottotitolo": "lokacij neprekinjene oskrbe",
+      "vaiAllaPagina": "Seznam in zemljevid"
+    },
+    "farmacieDomenica": {
+      "caricamento": "Nalaganje lekarn…",
+      "nonDisponibili": "Podatki o lekarnah trenutno niso na voljo.",
+      "sottotitolo": "odprto {data}",
+      "nonAncoraPubblicatoBreve": "Seznama za {data} Dežela še ni objavila",
+      "vaiAllaPagina": "Seznam in zemljevid"
     },
     "blsd": {
       "sottotitolo": "popisanih naprav v deželi",

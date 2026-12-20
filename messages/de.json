@@ -599,15 +599,20 @@
   "farmacie": {
     "titoloTurno": "Bereitschaftsapotheken",
     "titoloTutte": "Alle Apotheken",
+    "titoloDomenica": "Sonntags geöffnete Apotheken",
     "descrizioneTurno": "Apotheken mit heutiger Sonderöffnung (Bereitschaftsdienst)",
     "descrizioneTutte": "Vollständige Liste der Apotheken",
+    "descrizioneDomenica": "Apotheken, die am kommenden Sonntag geöffnet sind",
     "paragrafoBase": "{descrizione}{data} in Friuli Venezia Giulia — Quelle: Regione Autonoma FVG (dati.friuliveneziagiulia.it), täglich um 01:00 Uhr aktualisiert.",
     "noteTurno": " Enthält nicht die regulären Öffnungszeiten der Apotheken, nur die heutigen Sonderöffnungen.",
     "noteTutte": " Die angezeigten Öffnungszeiten sind die heutigen (reguläre und etwaige Sonderöffnungszeiten) — die Quelle veröffentlicht keinen festen Wochenplan, nur eine tägliche Aktualisierung.",
+    "noteDomenica": " Enthält sowohl Sonderöffnungszeiten (Bereitschaftsdienst) als auch eventuelle reguläre Sonntagsöffnungszeiten — die Liste aktualisiert sich jede Woche von selbst, sobald die Region die Daten veröffentlicht (meist am Samstagabend oder in derselben Nacht).",
+    "nonAncoraPubblicato": "Die am {data} geöffneten Apotheken wurden von der Region noch nicht veröffentlicht — die Daten erscheinen meist am Samstagabend oder in derselben Nacht. Diese Seite aktualisiert sich automatisch, sobald sie verfügbar sind.",
     "caricamentoFarmacie": "Apotheken werden geladen…",
     "nonDisponibili": "Apothekendaten derzeit nicht verfügbar.",
     "nessunaDiTurno": "Keine Bereitschaftsapotheke heute{luogo}.",
     "nessunaTrovata": "Keine Apotheke gefunden{luogo}.",
+    "nessunaDomenica": "Keine Apotheke am Sonntag geöffnet{luogo}.",
     "orarioNonDisponibile": "Öffnungszeiten nicht verfügbar",
     "mappaAriaLabel": "Karte der Apotheken{luogo} — entsprechende Textliste im Feld daneben"
   },
@@ -668,15 +673,15 @@
       "viabilitaLink": "InfoViaggiando →",
       "carburanti": "Kraftstoffpreise",
       "carburantiLink": "MIMIT →",
-      "voli": "Trieste Airport",
-      "voliLink": "Alle Flüge →",
       "tgr": "TGR FVG",
       "eventi": "Veranstaltungen in der Region",
       "eventiLink": "Alle →",
       "blsd": "AED · Defibrillatoren",
-      "farmacie": "Bereitschaftsapotheken"
+      "farmacie": "Bereitschaftsapotheken",
+      "guardieMediche": "Ärztlicher Bereitschaftsdienst",
+      "farmacieDomenica": "Sonntags geöffnete Apotheken"
     },
-    "fonti": "Quellen: OSMER ARPA FVG · ANSA FVG · Protezione Civile FVG (CC BY 4.0) · InfoViaggiando · Turismo FVG · RAI TGR FVG · Trieste Airport",
+    "fonti": "Quellen: OSMER ARPA FVG · ANSA FVG · Protezione Civile FVG (CC BY 4.0) · InfoViaggiando · Turismo FVG · RAI TGR FVG · Regione Autonoma FVG",
     "tgrCta": "Die neueste Nachrichtensendung ansehen",
     "ambiente": {
       "bora": "Bora · Wind und Regen",
@@ -685,6 +690,19 @@
       "livelli": "Meeres- und Flusspegel",
       "mare": "Meer",
       "balneazione": "Badewasserqualität"
+    },
+    "guardieMediche": {
+      "caricamento": "Bereitschaftsdienste werden geladen…",
+      "nonDisponibili": "Daten zum Bereitschaftsdienst derzeit nicht verfügbar.",
+      "sottotitolo": "Stellen der Kontinuitätsversorgung",
+      "vaiAllaPagina": "Liste und Karte"
+    },
+    "farmacieDomenica": {
+      "caricamento": "Apotheken werden geladen…",
+      "nonDisponibili": "Apothekendaten derzeit nicht verfügbar.",
+      "sottotitolo": "geöffnet am {data}",
+      "nonAncoraPubblicatoBreve": "Die Liste für {data} wurde von der Region noch nicht veröffentlicht",
+      "vaiAllaPagina": "Liste und Karte"
     },
     "blsd": {
       "sottotitolo": "in der Region erfasste Geräte",

@@ -5,6 +5,8 @@ import { BlsdHomeRiepilogo } from "@/components/BlsdHomeRiepilogo";
 import { CarburantiPanel } from "@/components/CarburantiPanel";
 import { EventiPanel } from "@/components/EventiPanel";
 import { FarmacieTurnoHomeRiepilogo } from "@/components/FarmacieTurnoHomeRiepilogo";
+import { FarmacieDomenicaHomeRiepilogo } from "@/components/FarmacieDomenicaHomeRiepilogo";
+import { GuardieMedicheHomeRiepilogo } from "@/components/GuardieMedicheHomeRiepilogo";
 import { MeteoOverview } from "@/components/MeteoPanel";
 import { NotiziePanel } from "@/components/NotiziePanel";
 import { Panel } from "@/components/Panel";
@@ -13,7 +15,6 @@ import { TgrCard } from "@/components/TgrCard";
 import { TopHeader } from "@/components/TopHeader";
 import { Footer } from "@/components/Footer";
 import { ViabilitaPanel } from "@/components/ViabilitaPanel";
-import { VoliPanel } from "@/components/VoliPanel";
 import { PROVINCE_LIST } from "@/lib/province";
 import { Link } from "@/i18n/navigation";
 import { metadataPagina } from "@/lib/seo";
@@ -74,35 +75,39 @@ export default async function Home() {
             homepage non aveva nessun heading, solo il logo testuale
             nell'header (non marcato come h1). Design visivo invariato. */}
         <h1 className="sr-only">{t("title")}</h1>
-        {/* Ordine dei pannelli (24/11/2026, aggiornato il 17/11/2026) —
-            riordinato per chiudere ogni riga della griglia a 3 colonne
-            senza buchi grigi vuoti (segnalato dall'utente con
-            screenshot: celle vuote dopo "Viabilità"+"Carburanti" e dopo
-            "Eventi in regione"). La griglia CSS riempie le righe
+        {/* Ordine dei pannelli (20/12/2026, aggiornato il 24/11/2026 e il
+            17/11/2026) — riordinato per chiudere ogni riga della griglia
+            a 3 colonne senza buchi grigi vuoti (segnalato dall'utente
+            con screenshot: celle vuote dopo "Viabilità"+"Carburanti" e
+            dopo "Eventi in regione"). La griglia CSS riempie le righe
             nell'ordine del markup: un pannello a 2 colonne (span={2})
             che non trova più 2 colonne libere nella riga corrente va a
             capo, lasciando vuota la cella che non riesce a occupare.
-            Ogni pannello a span={2} (Meteo/Voli/Eventi) è affiancato a
+            Ogni pannello a span={2} (Meteo/Eventi) è affiancato a
             esattamente un pannello a 1 colonna così da chiudere sempre
             la riga; i pannelli a tutta larghezza (span={3}: Farmacie di
             turno, Carburanti) chiudono sempre una riga da soli, quindi
             possono stare ovunque senza intaccare l'accoppiamento degli
             altri.
+            "Voli · Trieste Airport" RIMOSSO (20/12/2026, richiesto
+            dall'utente: "le partenze e gli arrivi dell'aeroporto siano
+            inutili in home" — la pagina /trasporti resta comunque
+            disponibile per chi li cerca, solo la vetrina in homepage è
+            stata tolta). Al suo posto, DUE pannelli a 1 colonna invece
+            di un pannello a 2 colonne — stessa identica coppia di
+            "unità" (1+1=2, come prima 2 da solo), quindi TgrCard dopo di
+            loro chiude ancora la riga esattamente come chiudeva prima
+            con Voli, nessun altro pannello spostato: "Farmacie aperte
+            domenica" (promuove la sotto-sezione del 20/12/2026, diversa
+            da "Farmacie di turno" che resta sotto) e "Guardie mediche"
+            (stesso ambito "serve aiuto ora" delle farmacie, scelto
+            dall'utente tra alcune proposte — Rifiuti/Treni/Webcam le
+            alternative scartate).
             Somma delle "unità" di colonna: 12 pannelli normali (2+1+1+
-            1+1+2+1+2+1 = 12) + Farmacie di turno (3) + Carburanti (3) =
-            18, esattamente 6 righe da 3 — zero celle vuote. Aggiunto
-            "Farmacie di turno" (17/11/2026, richiesto dall'utente: "un
-            box in homepage che porti direttamente alle farmacie di
-            turno") subito prima di Carburanti invece che in coda:
-            servizio di utilità pratica/urgenza, più in vista del dato
-            sul prezzo dei carburanti che resta l'ultimo della pagina
-            per lo stesso motivo di prima (il pannello "di scorta" meno
-            urgente, più tollerabile in fondo). Senza il nuovo pannello
-            la somma sarebbe salita a 16 (non divisibile per 3): per
-            questo è stato fatto a tutta larghezza invece che a 1
-            colonna come BLSD/Allerte/ecc. — stesso esatto ragionamento
-            già fatto per Carburanti il 24/11/2026, vedi quel commento
-            nella cronologia. */}
+            1+1+1+1+1+2+1 = 12, invariata: Voli(2) sostituito da
+            Farmacie-domenica(1)+Guardie-mediche(1)) + Farmacie di turno
+            (3) + Carburanti (3) = 18, esattamente 6 righe da 3 — zero
+            celle vuote, stessa identica somma di prima. */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-line border border-line mb-8">
           <Panel title={t("panels.meteo")} linkLabel={t("panels.meteoLink")} linkHref="https://www.meteo.fvg.it" span={2}>
             <MeteoOverview />
@@ -141,13 +146,12 @@ export default async function Home() {
             <SoleLunaPanel />
           </Panel>
 
-          <Panel
-            title={t("panels.voli")}
-            linkLabel={t("panels.voliLink")}
-            linkHref="https://triesteairport.it/it/airport/voli-e-destinazioni/voli-in-tempo-reale/"
-            span={2}
-          >
-            <VoliPanel />
+          <Panel title={t("panels.farmacieDomenica")}>
+            <FarmacieDomenicaHomeRiepilogo />
+          </Panel>
+
+          <Panel title={t("panels.guardieMediche")}>
+            <GuardieMedicheHomeRiepilogo />
           </Panel>
 
           <Panel title={t("panels.tgr")}>

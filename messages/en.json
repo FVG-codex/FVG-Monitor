@@ -599,15 +599,20 @@
   "farmacie": {
     "titoloTurno": "Pharmacies on duty",
     "titoloTutte": "All pharmacies",
+    "titoloDomenica": "Pharmacies open on Sunday",
     "descrizioneTurno": "Pharmacies with a special (on-duty) opening today",
     "descrizioneTutte": "Full list of pharmacies",
+    "descrizioneDomenica": "Pharmacies open next Sunday",
     "paragrafoBase": "{descrizione}{data} in Friuli Venezia Giulia — source: Regione Autonoma FVG (dati.friuliveneziagiulia.it), updated daily at 01:00.",
     "noteTurno": " Does not include pharmacies' regular hours, only today's special openings.",
     "noteTutte": " The hours shown are today's (regular and any special on-duty hours) — the source does not publish a fixed weekly schedule, only a daily update.",
+    "noteDomenica": " Includes both special (on-duty) hours and any regular Sunday hours — the list updates itself every week, as soon as the Region publishes the data (usually Saturday evening or that same night).",
+    "nonAncoraPubblicato": "The pharmacies open on {data} haven't been published by the Region yet — the data is usually released on Saturday evening or that same night. This page updates itself automatically as soon as it's available.",
     "caricamentoFarmacie": "Loading pharmacies…",
     "nonDisponibili": "Pharmacy data not available right now.",
     "nessunaDiTurno": "No pharmacy on duty today{luogo}.",
     "nessunaTrovata": "No pharmacy found{luogo}.",
+    "nessunaDomenica": "No pharmacy open on Sunday{luogo}.",
     "orarioNonDisponibile": "Hours not available",
     "mappaAriaLabel": "Map of pharmacies{luogo} — equivalent text listing in the panel alongside"
   },
@@ -668,15 +673,15 @@
       "viabilitaLink": "InfoViaggiando →",
       "carburanti": "Fuel prices",
       "carburantiLink": "MIMIT →",
-      "voli": "Trieste Airport",
-      "voliLink": "All flights →",
       "tgr": "TGR FVG",
       "eventi": "Events in the region",
       "eventiLink": "All →",
       "blsd": "AEDs · Defibrillators",
-      "farmacie": "Pharmacies on duty"
+      "farmacie": "Pharmacies on duty",
+      "guardieMediche": "On-Call Doctors",
+      "farmacieDomenica": "Pharmacies open on Sunday"
     },
-    "fonti": "Sources: OSMER ARPA FVG · ANSA FVG · Protezione Civile FVG (CC BY 4.0) · InfoViaggiando · Turismo FVG · RAI TGR FVG · Trieste Airport",
+    "fonti": "Sources: OSMER ARPA FVG · ANSA FVG · Protezione Civile FVG (CC BY 4.0) · InfoViaggiando · Turismo FVG · RAI TGR FVG · Regione Autonoma FVG",
     "tgrCta": "Watch the latest newscast",
     "ambiente": {
       "bora": "Bora · Wind and Rain",
@@ -685,6 +690,19 @@
       "livelli": "Sea and river levels",
       "mare": "Sea",
       "balneazione": "Bathing water quality"
+    },
+    "guardieMediche": {
+      "caricamento": "Loading on-call doctors…",
+      "nonDisponibili": "On-call doctors data not available right now.",
+      "sottotitolo": "Continuity of Care locations",
+      "vaiAllaPagina": "List and map"
+    },
+    "farmacieDomenica": {
+      "caricamento": "Loading pharmacies…",
+      "nonDisponibili": "Pharmacy data not available right now.",
+      "sottotitolo": "open on {data}",
+      "nonAncoraPubblicatoBreve": "The list for {data} hasn't been published by the Region yet",
+      "vaiAllaPagina": "List and map"
     },
     "blsd": {
       "sottotitolo": "devices mapped in the region",

@@ -5635,6 +5635,156 @@ tedesco corretto in produzione con dati reali (stesso limite di sempre:
 questo sandbox non raggiunge Google Fonts/Supabase per una verifica
 end-to-end identica a produzione).
 
+## Farmacie — nuova sotto-sezione "Farmacie aperte domenica" (20/12/2026)
+
+Richiesta dall'utente: una terza pagina sotto `/farmacie` (accanto a
+"Tutte le farmacie" e "Farmacie di turno") che mostri quali farmacie sono
+aperte **questa domenica**, passando automaticamente alla domenica
+successiva il lunedì dopo (es. visitata il 20/12, domenica, mostra le
+aperture di oggi fino a mezzanotte; dal 21/12 in poi mostra quelle del
+27/12, finché non arriva quella data).
+
+**Verifica preliminare del dataset (decisiva per la progettazione)**:
+prima di scrivere codice, interrogato dal vivo (bridge browser collegato
+al computer dell'utente) il dataset Socrata "Farmacie di turno" usato
+già da `/farmacie-di-turno` — vedi nota in `ingestFarmacie()`,
+`scripts/ingest-light.mjs`. Confermato interrogando TUTTE le fasce
+orarie (fino all'indice 16, non solo l'indice 0 come documentato finora)
+che la finestra dati è davvero solo "oggi + un po' di domani": nessun
+record, su 417 farmacie, ha mai una data oltre "domani" in nessuna delle
+sue fasce. **Non esiste quindi una programmazione settimanale
+anticipata**: l'elenco delle farmacie aperte una domenica futura (es. a
+più di un giorno di distanza) non esiste da nessuna parte, nemmeno sui
+sistemi della Regione, fino a quando quel giorno non arriva (si popola
+la sera prima o la notte stessa, osservato empiricamente).
+
+**Posta la domanda esplicitamente all'utente** (non una scelta
+tecnica arbitraria: cambia cosa vede chi visita la pagina da lunedì a
+sabato) prima di costruire: come comportarsi nei giorni in cui il dato
+vero non esiste ancora. Scelta dell'utente: mostrare un avviso onesto
+("non ancora pubblicato dalla Regione") con la data corretta già
+calcolata, mai un dato inventato o preso in prestito dalla domenica
+scorsa (la rotazione cambia di settimana in settimana — usare l'ultima
+domenica reale rischierebbe di mandare qualcuno a una farmacia chiusa).
+
+**Costruito, nessuna modifica all'ingestione**: la sotto-sezione riusa
+la stessa snapshot Supabase "farmacie" già aggiornata ogni 15 minuti da
+`ingestFarmacie()` — nessun nuovo Cron Job, nessuna nuova tabella.
+Logica tutta lato frontend:
+
+- `prossimaDomenicaEuropeRome()` (nuova, `lib/farmacie.ts`): calcola la
+  data della prossima domenica (oggi stessa se oggi è già domenica), in
+  fuso Europe/Rome, verificata con un test standalone per tutti i 7
+  giorni di una settimana campione (compreso l'attraversamento di un
+  cambio di mese/anno, 28/12/2026 → 03/01/2027).
+- `apertaOggi()` (nuova, `lib/farmacie.ts`): a differenza di
+  `diTurnoOggi()` già esistente (solo fasce `tipo === "turno"`), conta
+  QUALSIASI fascia di oggi, normale o turno — verificato sul dataset
+  reale di oggi (domenica) che esistono farmacie con un vero orario
+  "normale" anche di domenica (non solo quelle di turno), che andrebbero
+  perse con un filtro solo-turno.
+- `components/FarmaciePage.tsx` (condiviso dalle tre pagine, già
+  esistente): esteso da `soloTurno: boolean` a `variante: "tutte" |
+  "turno" | "domenica"`. Per `"domenica"`, confronta la data della
+  snapshot (`dati.data`, cioè l'ultima volta che l'ingestione è girata)
+  con `prossimaDomenicaEuropeRome()`: se coincidono mostra l'elenco
+  (filtrato con `apertaOggi()`, stessi tastini provincia/comune/ricerca
+  e mappa delle altre due pagine); se non coincidono mostra l'avviso con
+  la data corretta, senza tastini né mappa. Quando la Regione pubblica
+  il dato reale (la sera prima o la notte stessa), la normale polling
+  ogni 15 minuti della snapshot lo fa comparire da solo.
+- Nuova pagina `app/[locale]/farmacie-domenica/page.tsx` + nuova card
+  nell'hub `/farmacie` (terza, accanto alle due esistenti) + voce in
+  `lib/seo.ts` (titolo pagina + elenco route per la sitemap) + nuove
+  chiavi di traduzione in tutti e 5 i file `messages/*.json` (it, en, de,
+  hr, sl) — stesso schema delle chiavi `*Turno`/`*Tutte` già esistenti,
+  nessuna lingua lasciata indietro.
+
+**Verifica**: `npx tsc --noEmit` e `next build` puliti (nuova route
+`/farmacie-domenica` presente nel manifest, insieme alle due esistenti),
+validità JSON dei 5 file messages confermata uno per uno. Test
+standalone della funzione data per tutti i 7 giorni di una settimana
+campione, oltre il cambio di mese/anno. `next start` + `curl` sulle tre
+pagine: stesso errore `Invalid supabaseUrl` per tutte e tre (incluse le
+due NON toccate nella logica), confermando che è un limite di questa
+sandbox (nessuna vera istanza Supabase raggiungibile) e non qualcosa
+introdotto da questa modifica — l'HTML lato server si costruisce
+comunque correttamente fino al punto in cui serve il dato reale (titolo
+pagina e stato "Caricamento farmacie…" presenti). **Da confermare
+dall'utente dopo il deploy**: che oggi (domenica) la pagina mostri
+l'elenco reale delle farmacie aperte, e che da domani (lunedì) mostri
+l'avviso "non ancora pubblicato" con la data del 27/12 — poi, sabato
+sera o nella notte tra sabato e domenica, che l'elenco del 27/12 compaia
+da solo senza bisogno di alcun intervento.
+
+## Homepage — rimosso il pannello Voli, aggiunti Farmacie aperte domenica e Guardie mediche (20/12/2026)
+
+Richiesto dall'utente: rimuovere dalla homepage il pannello "Trieste
+Airport" (partenze/arrivi voli, giudicato inutile lì — resta comunque
+disponibile sotto `/trasporti` per chi lo cerca) e metterci al posto le
+Farmacie, più un'altra sezione a scelta.
+
+**Prima di scrivere codice**, chiesto esplicitamente all'utente (due
+domande separate, non deciso a tavolino): (1) quale contenuto Farmacie
+esattamente — in homepage esisteva già un riepilogo "Farmacie di turno"
+(conteggio per provincia, a tutta larghezza vicino a Carburanti): spostarlo
+nello slot di Voli, o promuovere lì la sotto-sezione appena creata
+"Farmacie aperte domenica" (20/12/2026, vedi sezione dedicata sopra),
+lasciando "Farmacie di turno" dov'è? **Scelta dell'utente**: nuovo
+pannello per "Farmacie aperte domenica", "Farmacie di turno" resta
+invariato in fondo pagina — due pannelli Farmacie distinti, con scopi
+diversi. (2) quale altra sezione, tra quattro proposte (nessuna aveva
+oggi un pannello in homepage): Guardie mediche, Rifiuti (calendario
+raccolta), Treni in tempo reale, Webcam. **Scelta dell'utente**: Guardie
+mediche — stesso ambito "serve aiuto ora" delle Farmacie.
+
+**Costruito**: `app/[locale]/page.tsx` — rimosso l'intero pannello Voli
+(`VoliPanel`, span={2}); al suo posto DUE pannelli a 1 colonna (invece di
+uno a 2 colonne): "Farmacie aperte domenica" e "Guardie mediche". Scelta
+deliberata per non rompere la griglia: la somma delle "unità" di colonna
+resta invariata a 18 (Voli valeva 2, i due nuovi pannelli valgono 1+1=2),
+quindi TgrCard dopo di loro chiude ancora la riga esattamente come prima
+— zero celle vuote, nessun altro pannello spostato o ricalcolato.
+
+Due nuovi componenti "riepilogo", stesso pattern compatto già in uso per
+BLSD/Farmacie di turno (un numero/dato + link alla pagina dedicata,
+niente elenco/mappa in homepage):
+
+- `FarmacieDomenicaHomeRiepilogo.tsx`: stessa identica logica
+  snapshot/domenica-target della pagina dedicata (vedi
+  `prossimaDomenicaEuropeRome()`/`apertaOggi()` in `lib/farmacie.ts`) in
+  forma compatta — se il dato della prossima domenica è già disponibile
+  mostra il conteggio, altrimenti lo stesso avviso onesto "non ancora
+  pubblicato dalla Regione" con la data corretta, mai un numero
+  inventato.
+- `GuardieMedicheHomeRiepilogo.tsx`: conteggio sedi di Continuità
+  Assistenziale + il numero di telefono 116117 in evidenza (unico per
+  tutta la regione e sempre lo stesso, vedi `lib/guardiemediche.ts` —
+  mostrarlo qui è più utile di un secondo conteggio, è l'azione
+  immediata per chi apre questo pannello) + link a `/guardie-mediche`.
+
+Aggiornate le chiavi di traduzione `home.panels.*` (rimossi i due ormai
+morti `voli`/`voliLink`, aggiunti `guardieMediche`/`farmacieDomenica`) e
+la riga `home.fonti` del footer (tolto "Trieste Airport", aggiunto
+"Regione Autonoma FVG" — copre sia Farmacie sia Guardie mediche) in
+tutti e 5 i file `messages/*.json`, oltre a due nuovi blocchi di
+traduzione per i riepiloghi stessi.
+
+**Verifica**: `npx tsc --noEmit` e `next build` puliti; validità JSON dei
+5 file messages; `next start` con un URL Supabase sintatticamente valido
+ma non reale (stesso limite di sempre: questa sandbox non raggiunge un
+vero progetto Supabase) + uno screenshot reale a piena pagina via
+Playwright — confermato visivamente che la griglia si chiude senza
+celle vuote su tutte le righe, che i titoli dei due nuovi pannelli
+("Farmacie aperte domenica", "Guardie Mediche") e lo stato di
+caricamento compaiono correttamente, che il pannello Voli è
+completamente sparito, e che la riga "Fonti:" in fondo pagina non cita
+più Trieste Airport. **Da confermare dall'utente dopo il deploy**: con
+dati Supabase reali, che i due nuovi pannelli mostrino i conteggi veri
+(non solo lo stato di caricamento) e che il comportamento della
+sotto-sezione domenica (avviso vs. elenco) rispecchi quanto già
+verificato per la pagina dedicata.
+
 ## Idee future (annotate, non richieste esplicitamente per l'implementazione)
 
 - **Strutture ricettive — implementate il 26/08/2026** (vedi sezioni dedicate sopra): hub + 8 pagine, arricchimento contatti da OpenStreetMap lo stesso giorno, poi scraping incrementale turismofvg.it per gli Agriturismi (sempre 26/08/2026, vedi "Agriturismi — scraping incrementale turismofvg.it" sopra per i dettagli — DevTools fornito dall'utente, stesso metodo già servito per Tennis/Sci/Autobus). **Prossimo passo su questo modulo**: estendere lo scraping turismofvg.it alle altre 7 categorie (B&B, Affittacamere, Campeggi, Alberghi Diffusi, Sociali, Marina, Rifugi) — richiede prima di verificare che URL/etichette HTML siano gli stessi osservati per Agriturismi (non garantito), idealmente con un altro campione reale fornito dall'utente per categoria prima di aggiungerla a `TURISMOFVG_CATEGORIE`.

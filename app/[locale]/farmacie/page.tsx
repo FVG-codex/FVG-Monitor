@@ -40,6 +40,24 @@ const SEZIONI = [
       </svg>
     ),
   },
+  // Aggiunta il 20/12/2026, richiesta dall'utente: a differenza delle
+  // due sopra, qui l'elenco mostrato è SEMPRE quello della prossima
+  // domenica (oggi compresa se oggi è già domenica), non di oggi —
+  // vedi la nota architetturale in FarmaciePage.tsx per il perché
+  // dell'avviso "non ancora pubblicato" nei giorni in cui quel dato non
+  // esiste ancora presso la Regione.
+  {
+    nome: "Farmacie aperte domenica",
+    href: "/farmacie-domenica",
+    descrizione: "Chi è aperto la prossima domenica, aggiornato ogni settimana",
+    icona: (
+      <svg viewBox="0 0 48 48" className="w-10 h-10" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <rect x="8" y="10" width="32" height="28" rx="3" />
+        <path d="M8 18h32M16 6v8M32 6v8" strokeLinecap="round" />
+        <circle cx="24" cy="28" r="4" />
+      </svg>
+    ),
+  },
 ];
 
 export default function FarmacieHubPage() {

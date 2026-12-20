@@ -8,7 +8,16 @@ import { Footer } from "@/components/Footer";
 import { Panel } from "@/components/Panel";
 import { supabase } from "@/lib/supabase";
 import { PROVINCE_LIST, type ProvinciaSlug } from "@/lib/province";
-import { type SnapshotFarmacie, diTurnoOggi, formattaFascia, statoApertura, adessoEuropeRome } from "@/lib/farmacie";
+import {
+  type SnapshotFarmacie,
+  type VoceFarmacia,
+  diTurnoOggi,
+  apertaOggi,
+  formattaFascia,
+  statoApertura,
+  adessoEuropeRome,
+  prossimaDomenicaEuropeRome,
+} from "@/lib/farmacie";
 import { StatoApertoBadge } from "@/components/StatoApertoBadge";
 import { intlLocale } from "@/lib/intlLocale";
 
@@ -29,12 +38,36 @@ function formattaData(iso: string, locale: string): string {
   });
 }
 
-// Un solo componente per entrambe le pagine (/farmacie-tutte e
-// /farmacie-di-turno), stessa snapshot Supabase filtrata client-side —
-// vedi nota in lib/farmacie.ts. `soloTurno` cambia solo QUALI farmacie
-// compaiono, non come vengono mostrate: ogni farmacia elenca comunque
-// tutte le proprie fasce di oggi (normali + turno), etichettate.
-export function FarmaciePage({ soloTurno }: { soloTurno: boolean }) {
+// Un unico componente per tutte e tre le pagine (/farmacie-tutte,
+// /farmacie-di-turno, /farmacie-domenica), stessa snapshot Supabase
+// filtrata client-side — vedi nota in lib/farmacie.ts. `variante` cambia
+// QUALI farmacie compaiono (e, solo per "domenica", SE compaiono già o
+// no — vedi sotto) ma non come vengono mostrate: ogni farmacia elenca
+// comunque tutte le proprie fasce di oggi (normali + turno), etichettate.
+//
+// "domenica" (20/12/2026, richiesto dall'utente): a differenza delle
+// altre due varianti, qui il dato richiesto potrebbe non esistere ancora
+// — il dataset regionale copre solo "oggi + un po' di domani" (vedi nota
+// in prossimaDomenicaEuropeRome(), lib/farmacie.ts), quindi da lunedì a
+// venerdì (e per buona parte del sabato) l'elenco della domenica
+// successiva non è pubblicato da nessuna parte, nemmeno sui sistemi
+// della Regione. Niente dati inventati o "presi in prestito" dalla
+// domenica scorsa (la rotazione cambia di settimana in settimana): si
+// confronta la data della snapshot (quando l'ingestione ha girato
+// l'ultima volta) con la prossima domenica attesa, e se non coincidono
+// si mostra un avviso onesto invece dell'elenco. Appena la Regione
+// pubblica il dato reale (la sera prima o la notte stessa, osservato
+// empiricamente), la snapshot normale si aggiorna come sempre ogni 15
+// minuti e l'elenco compare da solo, senza bisogno di altri interventi.
+export type VarianteFarmacie = "tutte" | "turno" | "domenica";
+
+function passaFiltro(variante: VarianteFarmacie, f: VoceFarmacia): boolean {
+  if (variante === "turno") return diTurnoOggi(f);
+  if (variante === "domenica") return apertaOggi(f);
+  return true;
+}
+
+export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
   const [dati, setDati] = useState<SnapshotFarmacie | null>(null);
   const [stato, setStato] = useState<"loading" | "ready" | "error">("loading");
   const [tab, setTab] = useState<ProvinciaSlug>("trieste");
@@ -86,16 +119,22 @@ export function FarmaciePage({ soloTurno }: { soloTurno: boolean }) {
     return () => clearInterval(id);
   }, []);
 
+  // Solo per variante "domenica": quale domenica stiamo cercando (oggi
+  // stessa se oggi è già domenica) e se la snapshot ha già quella data —
+  // vedi nota architetturale sopra e in lib/farmacie.ts.
+  const domenicaTarget = useMemo(() => prossimaDomenicaEuropeRome(adesso.slice(0, 10)), [adesso]);
+  const domenicaDisponibile = variante !== "domenica" || dati?.data === domenicaTarget;
+
   const provincia = dati?.per_provincia[tab];
   const tutteLaProvincia = provincia?.farmacie ?? [];
 
-  // Farmacie della provincia corrente, filtrate solo per soloTurno (non
+  // Farmacie della provincia corrente, filtrate solo per variante (non
   // ancora per comune/ricerca) — è la base sia dell'elenco comuni sotto
   // sia del filtro finale, e il suo conteggio è quello mostrato da
   // "Tutti i comuni".
   const baseProvincia = useMemo(
-    () => (soloTurno ? tutteLaProvincia.filter(diTurnoOggi) : tutteLaProvincia),
-    [tutteLaProvincia, soloTurno]
+    () => tutteLaProvincia.filter((f) => passaFiltro(variante, f)),
+    [tutteLaProvincia, variante]
   );
 
   // Comuni presenti nella provincia corrente, con conteggio, in ordine
@@ -119,13 +158,13 @@ export function FarmaciePage({ soloTurno }: { soloTurno: boolean }) {
     return lista;
   }, [baseProvincia, comuneSel, ricerca]);
 
-  // Conteggio per i tab provincia: coerente col filtro soloTurno, non il
-  // totale grezzo della snapshot (altrimenti "Trieste (94)" nella pagina
-  // Turno mostrerebbe il totale di TUTTE le farmacie di Trieste, non
-  // solo quelle di turno oggi).
+  // Conteggio per i tab provincia: coerente col filtro di variante, non
+  // il totale grezzo della snapshot (altrimenti "Trieste (94)" nella
+  // pagina Turno mostrerebbe il totale di TUTTE le farmacie di Trieste,
+  // non solo quelle di turno oggi).
   function conteggioProvincia(p: ProvinciaSlug): number {
     const lista = dati?.per_provincia[p]?.farmacie ?? [];
-    return soloTurno ? lista.filter(diTurnoOggi).length : lista.length;
+    return lista.filter((f) => passaFiltro(variante, f)).length;
   }
 
   const nomeProvincia = PROVINCE_LIST.find((p) => p.slug === tab)?.nome ?? tab;
@@ -136,8 +175,15 @@ export function FarmaciePage({ soloTurno }: { soloTurno: boolean }) {
     pordenone: [45.96, 12.66],
   };
 
-  const titolo = soloTurno ? t("titoloTurno") : t("titoloTutte");
-  const descrizione = soloTurno ? t("descrizioneTurno") : t("descrizioneTutte");
+  const titolo = variante === "turno" ? t("titoloTurno") : variante === "domenica" ? t("titoloDomenica") : t("titoloTutte");
+  const descrizione =
+    variante === "turno" ? t("descrizioneTurno") : variante === "domenica" ? t("descrizioneDomenica") : t("descrizioneTutte");
+  // Per "domenica" il paragrafo base usa la data della DOMENICA mostrata
+  // (domenicaTarget), non quella della snapshot (`dati.data`) — le due
+  // coincidono quando il dato è disponibile, ma quando non lo è ancora
+  // vogliamo comunque mostrare la domenica corretta nel testo, non la
+  // data di oggi.
+  const dataParagrafo = variante === "domenica" ? domenicaTarget : dati?.data;
 
   return (
     <>
@@ -149,15 +195,25 @@ export function FarmaciePage({ soloTurno }: { soloTurno: boolean }) {
         <p className="text-ink-faint text-xs font-mono mb-4">
           {t("paragrafoBase", {
             descrizione,
-            data: dati ? ` — ${formattaData(dati.data, locale)}` : "",
+            data: dataParagrafo ? ` — ${formattaData(dataParagrafo, locale)}` : "",
           })}
-          {soloTurno ? t("noteTurno") : t("noteTutte")}
+          {variante === "turno" ? t("noteTurno") : variante === "domenica" ? t("noteDomenica") : t("noteTutte")}
         </p>
 
         {stato === "loading" && <p className="text-ink-faint text-sm font-mono">{t("caricamentoFarmacie")}</p>}
         {stato === "error" && <p className="text-ink-faint text-sm font-mono">{t("nonDisponibili")}</p>}
 
-        {stato === "ready" && dati && (
+        {/* Variante "domenica", dato non ancora pubblicato dalla Regione
+            (vedi nota architetturale sopra): nessun tastino/mappa/elenco,
+            solo l'avviso onesto con la data corretta della domenica
+            attesa — niente dati inventati o presi dalla domenica scorsa. */}
+        {stato === "ready" && dati && !domenicaDisponibile && (
+          <p className="text-ink-faint text-sm font-mono max-w-prose">
+            {t("nonAncoraPubblicato", { data: formattaData(domenicaTarget, locale) })}
+          </p>
+        )}
+
+        {stato === "ready" && dati && domenicaDisponibile && (
           <>
             <div className="flex gap-1.5 flex-wrap mb-3">
               {PROVINCE_LIST.map((p) => (
@@ -229,9 +285,9 @@ export function FarmaciePage({ soloTurno }: { soloTurno: boolean }) {
                       const luogo = comuneSel
                         ? tChrome("aComune", { luogo: comuneSel })
                         : tChrome("inProvinciaDi", { provincia: nomeProvincia });
-                      return soloTurno
-                        ? t("nessunaDiTurno", { luogo })
-                        : t("nessunaTrovata", { luogo });
+                      if (variante === "turno") return t("nessunaDiTurno", { luogo });
+                      if (variante === "domenica") return t("nessunaDomenica", { luogo });
+                      return t("nessunaTrovata", { luogo });
                     })()}
                   </p>
                 ) : (

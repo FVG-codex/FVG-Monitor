@@ -76,6 +76,7 @@ export const TITOLO_SEZIONE_CHIAVE: Record<string, string> = {
   "/pronto-soccorso": "sanita.sezioni.prontoSoccorso.nome",
   "/farmacie": "sanita.sezioni.farmacie.nome",
   "/farmacie-di-turno": "farmacie.titoloTurno",
+  "/farmacie-domenica": "farmacie.titoloDomenica",
   "/farmacie-tutte": "farmacie.titoloTutte",
   "/cliniche": "sanita.sezioni.cliniche.nome",
   "/guardie-mediche": "sanita.sezioni.guardieMediche.nome",
@@ -138,7 +139,8 @@ export const TITOLO_SEZIONE_FISSO: Record<string, string> = {
 // filesystem: next build non consente di leggere l'albero di app/ a
 // runtime in un Edge/Node generico senza un passo di build a parte) —
 // verificata contro `find app/[locale] -name page.tsx` al momento della
-// stesura (60 route totali, home compresa). "/login" esclusa di
+// stesura (61 route totali, home compresa, dopo l'aggiunta di
+// /farmacie-domenica il 20/12/2026). "/login" esclusa di
 // proposito: non deve essere indicizzata (vedi app/robots.ts).
 export const ROUTE_PATHS: string[] = [
   "/acque-interne", "/acque-marino-costiere", "/acque-sotterranee",
@@ -146,7 +148,7 @@ export const ROUTE_PATHS: string[] = [
   "/baseball", "/basket", "/bed-and-breakfast", "/blsd", "/calcio", "/campeggi",
   "/changelog", "/cliniche", "/colonnine-elettriche", "/commercio", "/comuni",
   "/contatti", "/dati-ambientali", "/dentisti", "/economia", "/eventi", "/farmacie",
-  "/farmacie-di-turno", "/farmacie-tutte", "/fvg-in-immagini", "/galleria", "/gorizia",
+  "/farmacie-di-turno", "/farmacie-domenica", "/farmacie-tutte", "/fvg-in-immagini", "/galleria", "/gorizia",
   "/guardie-mediche", "/maree", "/marina", "/meteo", "/musei", "/neve-impianti",
   "/notizie", "/osmize", "/parchi-giardini", "/piste-ciclabili", "/pordenone",
   "/pronto-soccorso", "/qualita-acque", "/rifiuti", "/rifugi", "/sanita", "/sci", "/servizi",

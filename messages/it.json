@@ -599,15 +599,20 @@
   "farmacie": {
     "titoloTurno": "Farmacie di turno",
     "titoloTutte": "Tutte le farmacie",
+    "titoloDomenica": "Farmacie aperte domenica",
     "descrizioneTurno": "Farmacie con apertura straordinaria (turno) oggi",
     "descrizioneTutte": "Elenco completo delle farmacie",
+    "descrizioneDomenica": "Farmacie aperte la prossima domenica",
     "paragrafoBase": "{descrizione}{data} in Friuli Venezia Giulia — fonte: Regione Autonoma FVG (dati.friuliveneziagiulia.it), aggiornato ogni giorno alle 01:00.",
     "noteTurno": " Non include l'orario ordinario delle farmacie, solo le aperture straordinarie di oggi.",
     "noteTutte": " Gli orari mostrati sono quelli di oggi (normali ed eventuali turni straordinari) — la fonte non pubblica un orario settimanale fisso, solo un aggiornamento giornaliero.",
+    "noteDomenica": " Include sia gli orari straordinari (turno) sia gli eventuali orari normali della domenica — l'elenco si aggiorna da solo ogni settimana, appena la Regione pubblica il dato (di solito la sera di sabato o la notte stessa).",
+    "nonAncoraPubblicato": "Le farmacie aperte domenica {data} non sono ancora state pubblicate dalla Regione — il dato esce di solito la sera di sabato o la notte stessa. Questa pagina si aggiorna da sola non appena è disponibile.",
     "caricamentoFarmacie": "Caricamento farmacie…",
     "nonDisponibili": "Dati farmacie non disponibili al momento.",
     "nessunaDiTurno": "Nessuna farmacia di turno oggi{luogo}.",
     "nessunaTrovata": "Nessuna farmacia trovata{luogo}.",
+    "nessunaDomenica": "Nessuna farmacia aperta domenica{luogo}.",
     "orarioNonDisponibile": "Orario non disponibile",
     "mappaAriaLabel": "Mappa delle farmacie{luogo} — elenco testuale equivalente nel pannello a fianco"
   },
@@ -668,15 +673,15 @@
       "viabilitaLink": "InfoViaggiando →",
       "carburanti": "Carburanti",
       "carburantiLink": "MIMIT →",
-      "voli": "Trieste Airport",
-      "voliLink": "Tutti i voli →",
       "tgr": "TGR FVG",
       "eventi": "Eventi in regione",
       "eventiLink": "Tutti →",
       "blsd": "DAE · Defibrillatori",
-      "farmacie": "Farmacie di turno"
+      "farmacie": "Farmacie di turno",
+      "guardieMediche": "Guardie Mediche",
+      "farmacieDomenica": "Farmacie aperte domenica"
     },
-    "fonti": "Fonti: OSMER ARPA FVG · ANSA FVG · Protezione Civile FVG (CC BY 4.0) · InfoViaggiando · Turismo FVG · RAI TGR FVG · Trieste Airport",
+    "fonti": "Fonti: OSMER ARPA FVG · ANSA FVG · Protezione Civile FVG (CC BY 4.0) · InfoViaggiando · Turismo FVG · RAI TGR FVG · Regione Autonoma FVG",
     "tgrCta": "Guarda l'ultimo notiziario",
     "ambiente": {
       "bora": "Bora · Vento e Pioggia",
@@ -685,6 +690,19 @@
       "livelli": "Livelli mare e fiumi",
       "mare": "Mare",
       "balneazione": "Qualità acque di balneazione"
+    },
+    "guardieMediche": {
+      "caricamento": "Caricamento guardie mediche…",
+      "nonDisponibili": "Dati guardie mediche non disponibili al momento.",
+      "sottotitolo": "sedi di Continuità Assistenziale",
+      "vaiAllaPagina": "Elenco e mappa"
+    },
+    "farmacieDomenica": {
+      "caricamento": "Caricamento farmacie…",
+      "nonDisponibili": "Dati farmacie non disponibili al momento.",
+      "sottotitolo": "aperte domenica {data}",
+      "nonAncoraPubblicatoBreve": "Elenco di domenica {data} non ancora pubblicato dalla Regione",
+      "vaiAllaPagina": "Elenco e mappa"
     },
     "blsd": {
       "sottotitolo": "dispositivi mappati nel FVG",

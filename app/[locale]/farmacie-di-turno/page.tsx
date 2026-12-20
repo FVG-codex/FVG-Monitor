@@ -12,5 +12,5 @@ export async function generateMetadata({
 }
 
 export default function Page() {
-  return <FarmaciePage soloTurno={true} />;
+  return <FarmaciePage variante="turno" />;
 }
