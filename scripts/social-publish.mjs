@@ -44,6 +44,13 @@ const PROGRAMMA = [
     finestraOre: 3,
     piattaforme: ["telegram", "facebook", "instagram", "whatsapp"],
   },
+  // 27/12/2026 — previsioni del giorno dopo, avviato da cron-job.org alle 19:30
+  {
+    tipo: "meteo-domani",
+    ora: "19:30",
+    finestraOre: 3,
+    piattaforme: ["telegram", "facebook", "instagram", "whatsapp"],
+  },
 ];
 
 const MAX_TENTATIVI = 6;
@@ -205,7 +212,15 @@ async function graph(percorso, parametri, metodo = "POST") {
   const json = await res.json().catch(() => ({}));
   if (json.error) {
     const e = json.error;
-    const scaduto = e.code === 190 ? " — TOKEN SCADUTO O REVOCATO, va rigenerato (docs/social.md)" : "";
+    // code 190 copre sia il token scaduto/revocato sia quello copiato male
+    // ("Malformed access token", visto il 27/12/2026): messaggi distinti
+    const malformato = /malformed/i.test(e.message ?? "");
+    const scaduto =
+      e.code === 190
+        ? malformato
+          ? " — TOKEN NON VALIDO: il secret META_PAGE_TOKEN non contiene il token intero (virgolette, spazi o copia troncata?)"
+          : " — TOKEN SCADUTO O REVOCATO, va rigenerato (docs/social.md)"
+        : "";
     throw new Error(`Meta ${percorso}: ${e.message} (code ${e.code}${e.error_subcode ? `/${e.error_subcode}` : ""})${scaduto}`);
   }
   if (!res.ok) throw new Error(`Meta ${percorso}: HTTP ${res.status}`);
