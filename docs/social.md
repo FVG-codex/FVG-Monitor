@@ -14,7 +14,7 @@ mano (WhatsApp non ha API ufficiali per i canali).
 | Testi (JSON) | `GET /api/social/<tipo>?giorno=YYYY-MM-DD` | `pronto: false` se i dati del giorno non ci sono ancora |
 | Card (JPEG 1080×1350) | `GET /api/social/<tipo>/immagine` | `&formato=png` per il PNG, `&demo=1` per vederla con dati di esempio |
 | Pubblicazione | `scripts/social-publish.mjs` | Orari (`PROGRAMMA`), registro anti-doppioni, invio alle piattaforme, avvisi di errore in privato |
-| Avvio puntuale | **cron-job.org** (account dell'utente) | Chiama l'API GitHub `workflow_dispatch` alle 07:30 / 08:00 e alle 19:30 / 20:00 (le seconde sono riserve), fuso Europe/Rome |
+| Avvio puntuale | **cron-job.org** (account dell'utente) | Chiama l'API GitHub `workflow_dispatch` alle 07:30 / 08:00, alle 19:30 / 20:00 (le seconde sono riserve) e ogni 10 minuti (terremoti), fuso Europe/Rome |
 | Pianificazione di riserva | `.github/workflows/social.yml` | Cron GitHub ogni 15 minuti tra le 05:05 e le 09:50 UTC, ma **inaffidabile**: in pratica parte una volta al giorno tra le 11:30 e le 13:45, fuori finestra |
 | Registro | `supabase/social.sql` → tabella `social_post` | Esito per piattaforma; si ritentano solo quelle fallite (max 6 tentativi al giorno) |
 
@@ -24,6 +24,14 @@ Post attivi:
 |---|---|---|
 | `meteo-mattino` | 07:30 (finestra fino alle 10:30) | Previsioni OSMER di oggi, mappa con icone per zona, min/max pianura e costa, PM10 di ieri |
 | `meteo-domani` | 19:30 (finestra fino alle 22:30) | "Domani in FVG": previsioni OSMER del giorno dopo, mappa con icone per zona, min/max pianura e costa (senza PM10) |
+
+Post a evento (dal 27/12/2026):
+
+| Tipo | Quando | Soglie | Contenuto |
+|---|---|---|---|
+| `terremoto` | entro ~10 minuti da una scossa nel riquadro INGV (FVG + zone vicine di Veneto, Slovenia, Austria), solo eventi delle ultime 3 ore | Telegram M ≥ 2,5; Facebook, Instagram e bozza WhatsApp M ≥ 3,0 | Mappa con l'epicentro, magnitudo, ora, profondità, link "Hai sentito il terremoto?" dell'INGV. Tra le 23 e le 7 su Telegram arriva senza suono, salvo M ≥ 4 |
+
+I terremoti sono letti direttamente dall'INGV (FDSN Event Web Service) dalla route `/api/social/terremoto/eventi`, non dallo snapshot di Supabase, perché l'ingestione su GitHub è troppo lenta. Ogni scossa ha la sua riga nel registro (`terremoto:<eventId>`) e non viene mai pubblicata due volte; se l'INGV rivede la magnitudo dopo la pubblicazione, il post non viene aggiornato. Soglie e finestra sono nella voce `EVENTI` di `scripts/social-publish.mjs`; la card è in `lib/social/terremoto.tsx`.
 
 La card mostra la sagoma della regione con un'icona meteo sui quattro capoluoghi, su Lignano (zona OSMER A8) e sulle due zone montane: Carnia (A1, Alpi Carniche) e Tarvisiano (A2, Alpi Giulie). I punti sono definiti in `PUNTI_MAPPA`. Le zone arrivano dal campo `per_zona` (A1–A9: cielo, pioggia, temporale, nebbia, neve) dello snapshot `meteo:previsioni`. Le icone sono ricavate dalle descrizioni OSMER (`classificaIcona()` in `meteoMattino.tsx`, tramite parole chiave); la neve viene dal campo separato `NEVE_DESCRIZIONE` dell'XML. Gli intervalli di temperatura OSMER ("6/9") sono mostrati come "6–9°" su due righe.
 
@@ -86,7 +94,7 @@ Le piattaforme senza secret vengono saltate.
 
 ### 5. cron-job.org (avvio puntuale)
 1. Token GitHub *fine-grained*: owner `FVG-codex`, solo repository `fvg-monitor`, permesso **Actions: Read and write**.
-2. Cronjob su cron-job.org (fuso **Europe/Rome**): **07:30** e **08:00** (riserva) per il meteo del mattino, **19:30** e **20:00** (riserva) per "Domani in FVG". Tutti identici: lo script decide da solo quale post è nella sua finestra e non pubblica due volte:
+2. Cronjob su cron-job.org (fuso **Europe/Rome**): **07:30** e **08:00** (riserva) per il meteo del mattino, **19:30** e **20:00** (riserva) per "Domani in FVG", più uno **ogni 10 minuti** per i terremoti (dal 27/12/2026). Tutti identici: lo script decide da solo cosa pubblicare e non pubblica mai due volte. Il repository è pubblico, quindi le esecuzioni frequenti di GitHub Actions non hanno costi:
    - URL: `https://api.github.com/repos/FVG-codex/fvg-monitor/actions/workflows/social.yml/dispatches`
    - Metodo `POST`
    - Headers (chiave **senza** i due punti): `Accept` = `application/vnd.github+json`; `Authorization` = `Bearer <token>`; `X-GitHub-Api-Version` = `2022-11-28`; `Content-Type` = `application/json`

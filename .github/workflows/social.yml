@@ -23,7 +23,7 @@ on:
         options: [anteprima, forza, auto]
         default: anteprima
       tipo:
-        description: "Solo questo tipo di post (vuoto = tutti), es. meteo-mattino"
+        description: "Solo questo tipo di post (vuoto = tutti): meteo-mattino, meteo-domani, terremoto"
         type: string
         default: ""
       piattaforme:

@@ -54,10 +54,12 @@ export async function GET(req: NextRequest, { params }: { params: { tipo: string
   const giorno = req.nextUrl.searchParams.get("giorno") || giornoLocale();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(giorno)) return NextResponse.json({ errore: "giorno non valido" }, { status: 400 });
   const demo = req.nextUrl.searchParams.get("demo") === "1";
+  // post a evento (es. terremoti): id dell'evento alla fonte
+  const evento = req.nextUrl.searchParams.get("evento") || undefined;
   const formato = req.nextUrl.searchParams.get("formato") === "png" ? "png" : "jpg";
 
   try {
-    const [dati, fonts] = await Promise.all([generatore.caricaDati({ demo, giorno }), caricaFont(req.nextUrl.origin)]);
+    const [dati, fonts] = await Promise.all([generatore.caricaDati({ demo, giorno, evento }), caricaFont(req.nextUrl.origin)]);
     const immagine = new ImageResponse(generatore.card(dati, { giorno }), { width: LARGHEZZA, height: ALTEZZA, fonts });
     const png = Buffer.from(await immagine.arrayBuffer());
 

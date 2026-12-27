@@ -25,11 +25,28 @@ export type ContenutoSocial = {
   testi: TestiPerPiattaforma;
 };
 
-/** Ogni tipo di post programmato implementa questa interfaccia. */
+/** Un evento candidato alla pubblicazione (post "a evento", es. terremoti). */
+export type EventoSocial = {
+  /** Identificativo stabile dell'evento alla fonte (es. eventId INGV). */
+  id: string;
+  /** ISO, istante dell'evento. */
+  quando: string;
+  /** Valore confrontato con le soglie per piattaforma (es. magnitudo). */
+  intensita: number;
+  descrizione: string;
+};
+
+/**
+ * Ogni tipo di post implementa questa interfaccia. I post programmati
+ * (meteo) usano `giorno`; quelli a evento (dal 27/12/2026, terremoti)
+ * hanno anche `elencaEventi` e ricevono `evento` = id dell'evento.
+ */
 export type GeneratoreSocial<D> = {
   tipo: string;
+  /** Solo post a evento: eventi recenti candidati (ultime `finestraOre`, intensità ≥ `minimo`). */
+  elencaEventi?(opzioni: { demo: boolean; finestraOre: number; minimo: number }): Promise<EventoSocial[]>;
   /** Carica i dati (da Supabase o, con demo=true, dati di esempio). */
-  caricaDati(opzioni: { demo: boolean; giorno: string }): Promise<D>;
+  caricaDati(opzioni: { demo: boolean; giorno: string; evento?: string }): Promise<D>;
   /** Testi per le piattaforme + verifica che i dati siano pronti. */
   contenuto(dati: D, opzioni: { giorno: string; urlSito: string }): ContenutoSocial;
   /** JSX della card 1080×1350 (4:5), renderizzato con next/og. */
