@@ -121,6 +121,7 @@ export const TITOLO_SEZIONE_CHIAVE: Record<string, string> = {
   // Altro
   "/changelog": "changelogPage.titolo",
   "/contatti": "contattiPage.titolo",
+  "/privacy": "privacyPage.titolo",
 };
 
 // Spostata da TopHeader.tsx (vedi lì per il motivo: le 5 pagine Sport
@@ -139,9 +140,10 @@ export const TITOLO_SEZIONE_FISSO: Record<string, string> = {
 // filesystem: next build non consente di leggere l'albero di app/ a
 // runtime in un Edge/Node generico senza un passo di build a parte) —
 // verificata contro `find app/[locale] -name page.tsx` al momento della
-// stesura (61 route totali, home compresa, dopo l'aggiunta di
-// /farmacie-domenica il 20/12/2026). "/login" esclusa di
-// proposito: non deve essere indicizzata (vedi app/robots.ts).
+// stesura (62 route totali, home compresa, dopo l'aggiunta di
+// /privacy il 27/12/2026, e di /farmacie-domenica il 20/12/2026).
+// "/login" esclusa di proposito: non deve essere indicizzata (vedi
+// app/robots.ts).
 export const ROUTE_PATHS: string[] = [
   "/acque-interne", "/acque-marino-costiere", "/acque-sotterranee",
   "/affittacamere", "/agriturismi", "/alberghi-diffusi", "/ambiente", "/aviazione",
@@ -151,7 +153,7 @@ export const ROUTE_PATHS: string[] = [
   "/farmacie-di-turno", "/farmacie-domenica", "/farmacie-tutte", "/fvg-in-immagini", "/galleria", "/gorizia",
   "/guardie-mediche", "/maree", "/marina", "/meteo", "/musei", "/neve-impianti",
   "/notizie", "/osmize", "/parchi-giardini", "/piste-ciclabili", "/pordenone",
-  "/pronto-soccorso", "/qualita-acque", "/rifiuti", "/rifugi", "/sanita", "/sci", "/servizi",
+  "/privacy", "/pronto-soccorso", "/qualita-acque", "/rifiuti", "/rifugi", "/sanita", "/sci", "/servizi",
   "/siti-inquinati", "/sport", "/strutture-ricettive", "/strutture-sociali",
   "/supermercati", "/tennis", "/terremoti", "/trasporti", "/trieste", "/turismo",
   "/udine", "/veterinari", "/viabilita", "/webcam",

@@ -5864,6 +5864,61 @@ Vercel e fare un Redeploy, poi riprovare il modulo di contatto in
 produzione.
 
 
+## Nuova pagina Privacy Policy (27/12/2026)
+
+Richiesto dall'utente: "costruire una pagina con la policy della
+privacy del sito, inserirai il link in fondo dopo i contatti".
+
+Costruita `/privacy` (`components/PrivacyPage.tsx`,
+`app/[locale]/privacy/page.tsx`), stesso schema delle altre pagine "di
+sito" (`ContattiPage.tsx`/`ChangelogPage.tsx`): `TopHeader`/`Footer`
+completi, testo fisso tradotto in tutte e 5 le lingue (namespace
+`privacyPage` in `messages/*.json`). Link "Privacy →" aggiunto in
+`Footer.tsx` subito DOPO "Contatti →", come richiesto. Aggiunta anche a
+`lib/seo.ts` (titolo pagina + voce sitemap, 62 route totali).
+
+**Contenuto verificato contro il codice reale del sito, non testo
+generico copiato da un template** — prima di scrivere, chieste
+all'utente due decisioni che solo lui poteva prendere (tramite
+domanda esplicita): chi indicare come titolare del trattamento (scelto:
+solo l'indirizzo email di contatto, nessun nome legale pubblicato) e
+per quanto tempo conservare i messaggi del modulo contatti (scelto: 12
+mesi). Il resto del contenuto riflette esattamente cosa fa il sito
+oggi:
+- il cookie tecnico `fvg_auth` (accesso con password, vedi
+  `lib/auth.ts`, scadenza 30 giorni);
+- la preferenza di tema chiaro/scuro in `localStorage` (non un cookie,
+  vedi `ThemeToggle.tsx`);
+- Google Analytics (GA4), realmente in uso (vedi
+  `components/GoogleAnalytics.tsx`);
+- Resend come fornitore dell'invio email del modulo contatti (cambiato
+  da SMTP/Tophost il 27/12/2026, stessa sessione — vedi sezione
+  dedicata sopra);
+- i dati tecnici di hosting (Vercel) e la natura dei dati pubblicati
+  sul sito (fonti pubbliche ufficiali, non dati personali dei
+  visitatori);
+- i diritti dell'interessato secondo il GDPR e il riferimento al
+  Garante per la protezione dei dati personali.
+
+**Nota importante, segnalata all'utente ma volutamente NON scritta
+nella pagina stessa** (non è testo per un visitatore): il sito usa
+Google Analytics senza un banner di consenso cookie preventivo — per
+la piena conformità alla normativa italiana (Garante Privacy) sui
+cookie non essenziali servirebbe anche quello. Questa pagina descrive
+onestamente cosa fa il sito oggi, non dichiara una conformità che non
+c'è ancora. Non è stato implementato in questa consegna (fuori dallo
+scopo della richiesta), ma è un buon prossimo passo da valutare.
+
+Questo testo è stato scritto con cura ma non è stato verificato da un
+legale — per un progetto che cresce o tratta dati più sensibili,
+vale la pena farlo rivedere da un professionista, specialmente le
+traduzioni in tedesco/croato/sloveno.
+
+**Verifica**: `tsc --noEmit` e `next build` puliti. Screenshot reale
+della pagina (italiano) e verifica HTTP 200 anche in inglese
+(`/en/privacy`) e della pagina Contatti per il link nel footer.
+
+
 ## Idee future (annotate, non richieste esplicitamente per l'implementazione)
 
 - **Strutture ricettive — implementate il 26/08/2026** (vedi sezioni dedicate sopra): hub + 8 pagine, arricchimento contatti da OpenStreetMap lo stesso giorno, poi scraping incrementale turismofvg.it per gli Agriturismi (sempre 26/08/2026, vedi "Agriturismi — scraping incrementale turismofvg.it" sopra per i dettagli — DevTools fornito dall'utente, stesso metodo già servito per Tennis/Sci/Autobus). **Prossimo passo su questo modulo**: estendere lo scraping turismofvg.it alle altre 7 categorie (B&B, Affittacamere, Campeggi, Alberghi Diffusi, Sociali, Marina, Rifugi) — richiede prima di verificare che URL/etichette HTML siano gli stessi osservati per Agriturismi (non garantito), idealmente con un altro campione reale fornito dall'utente per categoria prima di aggiungerla a `TURISMOFVG_CATEGORIE`.

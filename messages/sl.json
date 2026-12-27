@@ -46,7 +46,8 @@
   "footer": {
     "changelog": "Dnevnik sprememb →",
     "esci": "Odjava",
-    "contatti": "Kontakt →"
+    "contatti": "Kontakt →",
+    "privacy": "Zasebnost →"
   },
   "inArrivo": {
     "messaggio": "Razdelek bo na voljo v prihodnji fazi, takoj ko bodo na voljo preverjeni podatki."
@@ -1164,5 +1165,38 @@
     "successoTitolo": "Sporočilo poslano",
     "successoTesto": "Hvala, vaše sporočilo je bilo poslano. Odgovorili vam bomo na navedeni e-poštni naslov.",
     "erroreInvio": "Pošiljanje ni uspelo. Poskusite znova čez nekaj minut ali pišite neposredno na info@monitor.fvg.it."
+  },
+  "privacyPage": {
+    "titolo": "Politika zasebnosti",
+    "ultimoAggiornamento": "Zadnja posodobitev: 27. december 2026",
+    "intro": "FVG Monitor je javno spletno mesto za spremljanje dežele Furlanije - Julijske krajine, ki zbira in ponovno objavlja že javne podatke iz uradnih virov (Avtonomna dežela Furlanija - Julijska krajina, OSMER ARPA FVG, Civilna zaščita in drugi organi, navedeni v posameznih razdelkih strani). Ta stran pojasnjuje, katere osebne podatke obdelujemo, ko uporabljate stran, za katere namene in katere pravice imate v zvezi s tem, v skladu z Uredbo (EU) 2016/679 (GDPR).",
+    "titolareTitolo": "Upravljavec podatkov",
+    "titolareCorpo": "Za vsa vprašanja v zvezi s to politiko ali za uveljavljanje spodaj opisanih pravic nam lahko pišete na info@monitor.fvg.it.",
+    "datiContattoTitolo": "Podatki, zbrani prek kontaktnega obrazca",
+    "datiContattoCorpo": "Če uporabite obrazec na strani Kontakt, zberemo ime, e-poštni naslov in sporočilo, ki ga navedete, izključno z namenom, da vam odgovorimo. Vaše sporočilo obdela naš ponudnik Resend (resend.com) za dostavo e-pošte — njihovo politiko zasebnosti si lahko ogledate na resend.com/legal/privacy-policy. Ta sporočila hranimo 12 mesecev, nato jih izbrišemo. Teh podatkov ne uporabljamo za druge namene in jih ne delimo z nikomer razen, kot je navedeno tukaj.",
+    "cookieTitolo": "Piškotki in podobne tehnologije",
+    "cookieIntro": "Spletno mesto uporablja:",
+    "cookieLista": [
+      "Tehnični piškotek (fvg_auth), potreben za delovanje dostopa z geslom do strani v tej fazi, ki poteče po 30 dneh.",
+      "Nastavitev svetle/temne teme, shranjeno v lokalnem pomnilniku vašega brskalnika (ni piškotek, nikoli ni poslana na naš strežnik).",
+      "Google Analytics (GA4), ki namesti piškotke tretjih oseb za zbiranje združenih, anonimiziranih statistik o uporabi strani (obiskane strani, vir prometa). Te podatke obdeluje Google v skladu s svojo politiko zasebnosti, dostopno na policies.google.com/privacy."
+    ],
+    "datiTecniciTitolo": "Tehnični podatki, zbrani samodejno",
+    "datiTecniciCorpo": "Kot vsako spletno mesto tudi naš ponudnik gostovanja (Vercel) samodejno beleži nekatere tehnične podatke o zahtevah (npr. IP naslov, vrsto brskalnika) zaradi varnosti in delovanja storitve, za omejeno obdobje.",
+    "datiPubbliciTitolo": "Podatki, objavljeni na strani",
+    "datiPubbliciCorpo": "Informacije, prikazane v različnih razdelkih strani (vreme, lekarne, dogodki, promet in tako naprej), izvirajo iz uradnih javnih virov, navedenih v vsakem razdelku, in niso osebni podatki obiskovalcev strani: ta politika se nanje ne nanaša.",
+    "dirittiTitolo": "Vaše pravice",
+    "dirittiIntro": "Glede osebnih podatkov, ki jih obdelujemo, imate pravico do:",
+    "dirittiLista": [
+      "dostopa do svojih podatkov in pridobitve kopije;",
+      "popravka, če so netočni;",
+      "izbrisa;",
+      "omejitve obdelave;",
+      "ugovora obdelavi;",
+      "prejema svojih podatkov v strukturirani obliki (prenosljivost)."
+    ],
+    "dirittiOutro": "Za uveljavljanje teh pravic pišite na info@monitor.fvg.it. Imate tudi pravico do pritožbe pri italijanskem organu za varstvo podatkov (Garante per la protezione dei dati personali, garanteprivacy.it), če menite, da obdelava vaših podatkov krši veljavne predpise.",
+    "modificheTitolo": "Spremembe te politike",
+    "modificheCorpo": "To stran lahko v prihodnje posodobimo, na primer če se spremenijo storitve, ki jih uporabljamo, ali veljavni predpisi. Datum na vrhu strani prikazuje zadnjo posodobitev."
   }
 }

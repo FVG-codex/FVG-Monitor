@@ -46,7 +46,8 @@
   "footer": {
     "changelog": "Änderungsprotokoll →",
     "esci": "Abmelden",
-    "contatti": "Kontakt →"
+    "contatti": "Kontakt →",
+    "privacy": "Datenschutz →"
   },
   "inArrivo": {
     "messaggio": "Dieser Bereich kommt in einer späteren Phase, sobald verifizierte Daten verfügbar sind."
@@ -1164,5 +1165,38 @@
     "successoTitolo": "Nachricht gesendet",
     "successoTesto": "Danke, Ihre Nachricht wurde gesendet. Wir antworten an die angegebene E-Mail-Adresse.",
     "erroreInvio": "Senden fehlgeschlagen. Versuchen Sie es in ein paar Minuten erneut oder schreiben Sie direkt an info@monitor.fvg.it."
+  },
+  "privacyPage": {
+    "titolo": "Datenschutzerklärung",
+    "ultimoAggiornamento": "Letzte Aktualisierung: 27. Dezember 2026",
+    "intro": "FVG Monitor ist eine öffentliche Monitoring-Website für Friaul-Julisch Venetien, die bereits öffentliche Daten aus offiziellen Quellen sammelt und erneut veröffentlicht (Autonome Region Friaul-Julisch Venetien, OSMER ARPA FVG, Zivilschutz und weitere in den einzelnen Bereichen der Website genannte Stellen). Diese Seite erklärt, welche personenbezogenen Daten wir bei der Nutzung der Website verarbeiten, zu welchen Zwecken und welche Rechte Ihnen dabei zustehen, gemäß der Verordnung (EU) 2016/679 (DSGVO).",
+    "titolareTitolo": "Verantwortlicher",
+    "titolareCorpo": "Bei Fragen zu dieser Erklärung oder zur Ausübung der unten beschriebenen Rechte können Sie uns unter info@monitor.fvg.it schreiben.",
+    "datiContattoTitolo": "Über das Kontaktformular erhobene Daten",
+    "datiContattoCorpo": "Wenn Sie das Formular auf der Kontaktseite nutzen, erfassen wir den Namen, die E-Mail-Adresse und die Nachricht, die Sie angeben, ausschließlich um Ihnen zu antworten. Ihre Nachricht wird von unserem Anbieter Resend (resend.com) zur Zustellung per E-Mail verarbeitet — deren Datenschutzerklärung finden Sie unter resend.com/legal/privacy-policy. Wir speichern diese Nachrichten 12 Monate lang, danach werden sie gelöscht. Wir verwenden diese Daten für keinen anderen Zweck und geben sie an niemanden außer den hier genannten weiter.",
+    "cookieTitolo": "Cookies und ähnliche Technologien",
+    "cookieIntro": "Die Website verwendet:",
+    "cookieLista": [
+      "Ein technisches Cookie (fvg_auth), das für den passwortgeschützten Zugang zur Website in dieser Phase notwendig ist und nach 30 Tagen abläuft.",
+      "Eine Einstellung für helles/dunkles Design, die im lokalen Speicher Ihres Browsers gespeichert wird (kein Cookie, wird nie an unseren Server gesendet).",
+      "Google Analytics (GA4), das Cookies von Drittanbietern setzt, um aggregierte, anonymisierte Statistiken zur Nutzung der Website zu erfassen (besuchte Seiten, Herkunft des Datenverkehrs). Diese Daten werden von Google gemäß dessen Datenschutzerklärung verarbeitet, einsehbar unter policies.google.com/privacy."
+    ],
+    "datiTecniciTitolo": "Automatisch erfasste technische Daten",
+    "datiTecniciCorpo": "Wie jede Website protokolliert unser Hosting-Anbieter (Vercel) automatisch einige technische Informationen zu Anfragen (z. B. IP-Adresse, Browsertyp), um Sicherheit und Betrieb des Dienstes für einen begrenzten Zeitraum zu gewährleisten.",
+    "datiPubbliciTitolo": "Die auf der Website veröffentlichten Daten",
+    "datiPubbliciCorpo": "Die in den verschiedenen Bereichen der Website gezeigten Informationen (Wetter, Apotheken, Veranstaltungen, Verkehr usw.) stammen aus offiziellen öffentlichen Quellen, die in jedem Bereich genannt werden, und sind keine personenbezogenen Daten der Website-Besucher: Diese Erklärung betrifft sie nicht.",
+    "dirittiTitolo": "Ihre Rechte",
+    "dirittiIntro": "In Bezug auf die von uns verarbeiteten personenbezogenen Daten haben Sie das Recht:",
+    "dirittiLista": [
+      "auf Zugang zu Ihren Daten und Erhalt einer Kopie davon;",
+      "auf Berichtigung, falls diese unrichtig sind;",
+      "auf Löschung;",
+      "auf Einschränkung der Verarbeitung;",
+      "der Verarbeitung zu widersprechen;",
+      "Ihre Daten in einem strukturierten Format zu erhalten (Datenübertragbarkeit)."
+    ],
+    "dirittiOutro": "Um diese Rechte auszuüben, schreiben Sie an info@monitor.fvg.it. Sie haben außerdem das Recht, sich bei der italienischen Datenschutzbehörde (Garante per la protezione dei dati personali, garanteprivacy.it) zu beschweren, wenn Sie der Ansicht sind, dass die Verarbeitung Ihrer Daten gegen geltendes Recht verstößt.",
+    "modificheTitolo": "Änderungen dieser Erklärung",
+    "modificheCorpo": "Wir können diese Seite in Zukunft aktualisieren, zum Beispiel wenn sich die von uns genutzten Dienste oder die geltenden Vorschriften ändern. Das Datum oben auf der Seite zeigt die letzte Aktualisierung."
   }
 }

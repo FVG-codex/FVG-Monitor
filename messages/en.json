@@ -46,7 +46,8 @@
   "footer": {
     "changelog": "Changelog →",
     "esci": "Log out",
-    "contatti": "Contact →"
+    "contatti": "Contact →",
+    "privacy": "Privacy →"
   },
   "inArrivo": {
     "messaggio": "Section coming in a future phase, as soon as verified data is available."
@@ -1164,5 +1165,38 @@
     "successoTitolo": "Message sent",
     "successoTesto": "Thank you, your message has been sent. We'll reply to the email address you provided.",
     "erroreInvio": "Sending failed. Please try again in a few minutes, or write directly to info@monitor.fvg.it."
+  },
+  "privacyPage": {
+    "titolo": "Privacy Policy",
+    "ultimoAggiornamento": "Last updated: 27 December 2026",
+    "intro": "FVG Monitor is a public monitoring site for Friuli Venezia Giulia, which collects and republishes data that is already public from official sources (Autonomous Region of Friuli Venezia Giulia, OSMER ARPA FVG, Civil Protection, and other bodies credited in each section of the site). This page explains what personal data we process when you use the site, for what purposes, and what rights you have, in accordance with Regulation (EU) 2016/679 (GDPR).",
+    "titolareTitolo": "Data controller",
+    "titolareCorpo": "For any question about this notice, or to exercise the rights described below, you can write to info@monitor.fvg.it.",
+    "datiContattoTitolo": "Data collected through the contact form",
+    "datiContattoCorpo": "If you use the form on the Contact page, we collect the name, email address and message you provide, solely to reply to you. Your message is processed by our provider Resend (resend.com) for email delivery — you can read their privacy policy at resend.com/legal/privacy-policy. We keep these messages for 12 months, after which they are deleted. We do not use this data for any other purpose and do not share it with anyone other than as described here.",
+    "cookieTitolo": "Cookies and similar technologies",
+    "cookieIntro": "The site uses:",
+    "cookieLista": [
+      "A technical cookie (fvg_auth), needed for the site's password-protected access during this phase, expiring after 30 days.",
+      "A light/dark theme preference, stored in your browser's local storage (not a cookie, never sent to our server).",
+      "Google Analytics (GA4), which sets third-party cookies to collect aggregated, anonymised statistics on site usage (pages visited, traffic sources). This data is processed by Google under their privacy policy, available at policies.google.com/privacy."
+    ],
+    "datiTecniciTitolo": "Technical data collected automatically",
+    "datiTecniciCorpo": "Like any website, our hosting provider (Vercel) automatically logs some technical request information (e.g. IP address, browser type) to ensure security and service operation, for a limited period.",
+    "datiPubbliciTitolo": "Data published on the site",
+    "datiPubbliciCorpo": "The information shown in the site's various sections (weather, pharmacies, events, traffic, and so on) comes from official public sources, credited in each section, and is not personal data about site visitors: this notice does not concern it.",
+    "dirittiTitolo": "Your rights",
+    "dirittiIntro": "With respect to the personal data we process, you have the right to:",
+    "dirittiLista": [
+      "access your data and obtain a copy of it;",
+      "request correction if it is inaccurate;",
+      "request its deletion;",
+      "request restriction of processing;",
+      "object to processing;",
+      "receive your data in a structured format (portability)."
+    ],
+    "dirittiOutro": "To exercise these rights, write to info@monitor.fvg.it. You also have the right to lodge a complaint with the Italian Data Protection Authority (Garante per la protezione dei dati personali, garanteprivacy.it) if you believe the processing of your data breaches the applicable rules.",
+    "modificheTitolo": "Changes to this notice",
+    "modificheCorpo": "We may update this page in the future, for example if the services we use or the applicable regulations change. The date at the top of the page shows the latest update."
   }
 }

@@ -46,7 +46,8 @@
   "footer": {
     "changelog": "Dnevnik promjena →",
     "esci": "Odjava",
-    "contatti": "Kontakt →"
+    "contatti": "Kontakt →",
+    "privacy": "Privatnost →"
   },
   "inArrivo": {
     "messaggio": "Odjeljak dolazi u sljedećoj fazi, kako provjereni podaci postanu dostupni."
@@ -1164,5 +1165,38 @@
     "successoTitolo": "Poruka poslana",
     "successoTesto": "Hvala, vaša poruka je poslana. Odgovorit ćemo na navedenu e-mail adresu.",
     "erroreInvio": "Slanje nije uspjelo. Pokušajte ponovno za nekoliko minuta ili pišite izravno na info@monitor.fvg.it."
+  },
+  "privacyPage": {
+    "titolo": "Politika privatnosti",
+    "ultimoAggiornamento": "Zadnje ažuriranje: 27. prosinca 2026.",
+    "intro": "FVG Monitor javna je stranica za praćenje regije Furlanija-Julijska krajina koja prikuplja i ponovno objavljuje već javne podatke iz službenih izvora (Autonomna regija Furlanija-Julijska krajina, OSMER ARPA FVG, Civilna zaštita i druga tijela navedena u pojedinim dijelovima stranice). Ova stranica objašnjava koje osobne podatke obrađujemo kada koristite stranicu, u koju svrhu i koja prava imate, u skladu s Uredbom (EU) 2016/679 (GDPR).",
+    "titolareTitolo": "Voditelj obrade",
+    "titolareCorpo": "Za sva pitanja vezana uz ovu politiku ili za ostvarivanje prava opisanih u nastavku, možete nam pisati na info@monitor.fvg.it.",
+    "datiContattoTitolo": "Podaci prikupljeni putem kontaktnog obrasca",
+    "datiContattoCorpo": "Ako koristite obrazac na stranici Kontakt, prikupljamo ime, adresu e-pošte i poruku koju navedete, isključivo radi odgovora na vaš upit. Vašu poruku obrađuje naš pružatelj usluge Resend (resend.com) radi dostave e-pošte — njihovu politiku privatnosti možete pročitati na resend.com/legal/privacy-policy. Te poruke čuvamo 12 mjeseci, nakon čega se brišu. Ove podatke ne koristimo u druge svrhe i ne dijelimo ih ni s kim osim kako je ovdje navedeno.",
+    "cookieTitolo": "Kolačići i slične tehnologije",
+    "cookieIntro": "Stranica koristi:",
+    "cookieLista": [
+      "Tehnički kolačić (fvg_auth), potreban za pristup stranici zaštićen lozinkom tijekom ove faze, koji istječe nakon 30 dana.",
+      "Postavku svijetle/tamne teme, pohranjenu u lokalnoj pohrani vašeg preglednika (nije kolačić, nikada se ne šalje na naš poslužitelj).",
+      "Google Analytics (GA4), koji postavlja kolačiće trećih strana radi prikupljanja zbirnih, anonimiziranih statistika o korištenju stranice (posjećene stranice, izvor prometa). Te podatke obrađuje Google prema svojoj politici privatnosti, dostupnoj na policies.google.com/privacy."
+    ],
+    "datiTecniciTitolo": "Tehnički podaci prikupljeni automatski",
+    "datiTecniciCorpo": "Kao i svaka web stranica, naš pružatelj hostinga (Vercel) automatski bilježi neke tehničke podatke o zahtjevima (npr. IP adresu, vrstu preglednika) radi sigurnosti i rada usluge, tijekom ograničenog razdoblja.",
+    "datiPubbliciTitolo": "Podaci objavljeni na stranici",
+    "datiPubbliciCorpo": "Informacije prikazane u različitim dijelovima stranice (vrijeme, ljekarne, događanja, promet i tako dalje) potječu iz službenih javnih izvora, navedenih u svakom dijelu, i nisu osobni podaci posjetitelja stranice: ova politika privatnosti se na njih ne odnosi.",
+    "dirittiTitolo": "Vaša prava",
+    "dirittiIntro": "U vezi s osobnim podacima koje obrađujemo, imate pravo:",
+    "dirittiLista": [
+      "pristupiti svojim podacima i dobiti njihovu kopiju;",
+      "zatražiti ispravak ako su netočni;",
+      "zatražiti njihovo brisanje;",
+      "zatražiti ograničenje obrade;",
+      "uložiti prigovor na obradu;",
+      "primiti svoje podatke u strukturiranom obliku (prenosivost)."
+    ],
+    "dirittiOutro": "Za ostvarivanje ovih prava pišite na info@monitor.fvg.it. Također imate pravo podnijeti pritužbu talijanskom tijelu za zaštitu podataka (Garante per la protezione dei dati personali, garanteprivacy.it) ako smatrate da obrada vaših podataka krši važeće propise.",
+    "modificheTitolo": "Izmjene ove politike",
+    "modificheCorpo": "Ovu stranicu možemo ažurirati u budućnosti, primjerice ako se promijene usluge koje koristimo ili mjerodavni propisi. Datum na vrhu stranice pokazuje zadnje ažuriranje."
   }
 }

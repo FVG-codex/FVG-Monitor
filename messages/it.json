@@ -46,7 +46,8 @@
   "footer": {
     "changelog": "Registro modifiche →",
     "esci": "Esci",
-    "contatti": "Contatti →"
+    "contatti": "Contatti →",
+    "privacy": "Privacy →"
   },
   "inArrivo": {
     "messaggio": "Sezione in arrivo in una prossima fase, non appena saranno disponibili dati verificati."
@@ -1164,5 +1165,38 @@
     "successoTitolo": "Messaggio inviato",
     "successoTesto": "Grazie, il tuo messaggio è stato inviato. Ti risponderemo all'indirizzo email che hai indicato.",
     "erroreInvio": "Invio non riuscito. Riprova tra qualche minuto, o scrivi direttamente a info@monitor.fvg.it."
+  },
+  "privacyPage": {
+    "titolo": "Privacy Policy",
+    "ultimoAggiornamento": "Ultimo aggiornamento: 27 dicembre 2026",
+    "intro": "FVG Monitor è un sito di monitoraggio pubblico per il Friuli Venezia Giulia, che raccoglie e ripubblica dati già pubblici da fonti ufficiali (Regione Autonoma FVG, OSMER ARPA FVG, Protezione Civile, e altri enti indicati nelle singole sezioni del sito). Questa pagina spiega quali dati personali trattiamo quando usi il sito, per quali finalità, e quali diritti hai al riguardo, in conformità al Regolamento (UE) 2016/679 (GDPR).",
+    "titolareTitolo": "Titolare del trattamento",
+    "titolareCorpo": "Per qualunque domanda relativa a questa informativa o per esercitare i diritti descritti più sotto, puoi scrivere a info@monitor.fvg.it.",
+    "datiContattoTitolo": "Dati raccolti tramite il modulo di contatto",
+    "datiContattoCorpo": "Se usi il modulo nella pagina Contatti, raccogliamo il nome, l'indirizzo email e il messaggio che scrivi, al solo scopo di risponderti. Il messaggio viene elaborato dal fornitore Resend (resend.com) per la consegna via email — puoi consultare la loro informativa privacy su resend.com/legal/privacy-policy. Conserviamo questi messaggi per 12 mesi, dopodiché vengono cancellati. Non usiamo questi dati per altri scopi e non li condividiamo con soggetti diversi da quelli indicati qui.",
+    "cookieTitolo": "Cookie e tecnologie simili",
+    "cookieIntro": "Il sito utilizza:",
+    "cookieLista": [
+      "Un cookie tecnico (fvg_auth), necessario per il funzionamento dell'accesso con password al sito durante questa fase, con scadenza dopo 30 giorni.",
+      "Una preferenza di tema chiaro/scuro, salvata nella memoria locale del tuo browser (non un cookie, non viene mai inviata al nostro server).",
+      "Google Analytics (GA4), che installa cookie di terze parti per raccogliere statistiche aggregate e anonime sull'utilizzo del sito (pagine visitate, provenienza del traffico). Questi dati sono trattati da Google secondo la loro informativa privacy, consultabile su policies.google.com/privacy."
+    ],
+    "datiTecniciTitolo": "Dati tecnici raccolti automaticamente",
+    "datiTecniciCorpo": "Come qualunque sito web, il nostro fornitore di hosting (Vercel) registra automaticamente alcune informazioni tecniche delle richieste (es. indirizzo IP, tipo di browser) per garantire sicurezza e funzionamento del servizio, per un periodo limitato.",
+    "datiPubbliciTitolo": "I dati pubblicati sul sito",
+    "datiPubbliciCorpo": "Le informazioni mostrate nelle varie sezioni del sito (meteo, farmacie, eventi, viabilità, e così via) provengono da fonti pubbliche ufficiali, indicate in ciascuna sezione, e non sono dati personali dei visitatori del sito: questa informativa non li riguarda.",
+    "dirittiTitolo": "I tuoi diritti",
+    "dirittiIntro": "In relazione ai dati personali che trattiamo, hai diritto di:",
+    "dirittiLista": [
+      "accedere ai tuoi dati e ottenerne una copia;",
+      "chiederne la rettifica se inesatti;",
+      "chiederne la cancellazione;",
+      "chiederne la limitazione del trattamento;",
+      "opporti al trattamento;",
+      "ricevere i tuoi dati in un formato strutturato (portabilità)."
+    ],
+    "dirittiOutro": "Per esercitare questi diritti scrivi a info@monitor.fvg.it. Hai inoltre diritto di proporre reclamo al Garante per la protezione dei dati personali (garanteprivacy.it), se ritieni che il trattamento dei tuoi dati violi la normativa vigente.",
+    "modificheTitolo": "Modifiche a questa informativa",
+    "modificheCorpo": "Possiamo aggiornare questa pagina in futuro, ad esempio se cambiano i servizi che usiamo o la normativa di riferimento. La data in cima alla pagina indica l'ultimo aggiornamento."
   }
 }
