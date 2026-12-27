@@ -5795,6 +5795,75 @@ tocca la matematica delle colonne, solo l'ordine verticale. Riverificato
 con build pulita e nuovo screenshot: ordine corretto, nessuna cella
 vuota.
 
+## Modulo di contatto — sostituito SMTP/Tophost con Resend (27/12/2026)
+
+Il modulo di contatto (24/11/2026) ha smesso di funzionare in
+produzione: ogni invio falliva con `535 5.7.8 Error: authentication
+failed` dal server SMTP di Tophost (`mail.tophost.it`). Diagnosticato
+insieme all'utente su più round, in ordine:
+
+1. Verificato che le variabili SMTP_* arrivavano correttamente al
+   deploy (l'errore arriva DOPO la connessione, al tentativo di
+   autenticazione — non un problema di host/porta).
+2. Controllato lo screenshot delle istruzioni Tophost: segnalava di
+   dover "attivare l'autenticazione per la posta in uscita" — attivata,
+   stesso errore identico.
+3. Cambiati utente e password (anche con un reset fresco), riprovata
+   anche la porta 587 con STARTTLS invece di 465 — stesso errore
+   identico, parola per parola, in ogni log.
+
+Stesso errore invariato nonostante ogni variabile cambiata è un forte
+indizio che NON sia un problema di credenziali: l'ipotesi più probabile
+(comune con hosting condivisi "budget" italiani come Tophost) è che il
+provider rifiuti l'autenticazione SMTP quando arriva da IP di cloud
+provider come quelli di Vercel, per policy anti-spam o restrizioni
+geografiche — un blocco lato loro, non risolvibile da codice o da
+configurazione lato nostro. Proposta la verifica decisiva (login a un
+client di posta desktop con le stesse credenziali, da un IP diverso da
+Vercel) ma, visti i tentativi già falliti su ogni altro fronte,
+l'utente ha preferito cambiare sistema di invio piuttosto che
+continuare a rincorrere il supporto Tophost.
+
+**Scelto Resend** (resend.com): invio via API HTTPS con un solo API
+key, non più SMTP — elimina del tutto questa classe di problema, piano
+gratuito fino a 3.000 email/mese, pensato apposta per app
+Next.js/Vercel. La casella `info@monitor.fvg.it` continua a funzionare
+ESATTAMENTE come prima per RICEVERE posta (gestita da Tophost, nulla
+toccato lì) — cambia solo il sistema che SPEDISCE i messaggi del
+modulo di contatto e gli avvisi di obsolescenza dati.
+
+**Costruito**: `lib/mailer.ts` riscritto per usare l'SDK `resend`
+(aggiunto a `package.json`, rimosso `nodemailer`/`@types/nodemailer`,
+non più usati altrove nel codice) al posto di `nodemailer` su SMTP.
+Stessa identica interfaccia esterna (`inviaMessaggioContatto()`,
+`inviaAvvisoObsolescenza()`, stessa classe `ConfigurazioneMailMancante`)
+— `app/api/contatti/route.ts` e
+`app/api/cron/controllo-obsolescenza/route.ts` NON hanno richiesto
+nessuna modifica.
+
+Nuove variabili d'ambiente (sostituiscono le `SMTP_*`, vedi
+`.env.example` per i dettagli completi):
+- `RESEND_API_KEY` — generato dall'utente sul proprio account Resend.
+- `RESEND_MITTENTE` — indirizzo "from" su un dominio verificato in
+  Resend; consigliato un SOTTODOMINIO dedicato (es.
+  `invii.monitor.fvg.it`) invece del dominio principale, per non
+  toccare i record MX esistenti con cui Tophost riceve la posta di
+  `info@monitor.fvg.it`. Se assente, fallback al dominio di test di
+  Resend (`onboarding@resend.dev`, consegna affidabile solo
+  all'indirizzo con cui ci si è registrati — da sostituire prima di un
+  uso reale).
+
+`CONTATTI_EMAIL_DESTINATARIO`/`MONITORAGGIO_EMAIL_DESTINATARIO`
+invariate (restano `info@monitor.fvg.it` di default).
+
+**Verifica**: `tsc --noEmit` e `next build` puliti con la nuova
+dipendenza. **Da fare dall'utente, non verificabile da qui**: creare
+l'account Resend, verificare il sottodominio di invio via DNS,
+generare l'API key, impostare `RESEND_API_KEY`/`RESEND_MITTENTE` su
+Vercel e fare un Redeploy, poi riprovare il modulo di contatto in
+produzione.
+
+
 ## Idee future (annotate, non richieste esplicitamente per l'implementazione)
 
 - **Strutture ricettive — implementate il 26/08/2026** (vedi sezioni dedicate sopra): hub + 8 pagine, arricchimento contatti da OpenStreetMap lo stesso giorno, poi scraping incrementale turismofvg.it per gli Agriturismi (sempre 26/08/2026, vedi "Agriturismi — scraping incrementale turismofvg.it" sopra per i dettagli — DevTools fornito dall'utente, stesso metodo già servito per Tennis/Sci/Autobus). **Prossimo passo su questo modulo**: estendere lo scraping turismofvg.it alle altre 7 categorie (B&B, Affittacamere, Campeggi, Alberghi Diffusi, Sociali, Marina, Rifugi) — richiede prima di verificare che URL/etichette HTML siano gli stessi osservati per Agriturismi (non garantito), idealmente con un altro campione reale fornito dall'utente per categoria prima di aggiungerla a `TURISMOFVG_CATEGORIE`.

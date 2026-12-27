@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 import type { StatoFonte } from "@/lib/freschezza";
 
 // Modulo di contatto (24/11/2026, richiesto dall'utente: "Crea un modulo
@@ -6,24 +6,40 @@ import type { StatoFonte } from "@/lib/freschezza";
 // app/api/contatti/route.ts per la route che usa questo file e
 // components/ContattiForm.tsx per il modulo.
 //
-// A differenza dell'accesso con password (lib/auth.ts), qui NON esiste
-// un fallback funzionante nel codice: inviare email richiede credenziali
-// SMTP vere di una casella reale, non c'è un valore "di sviluppo"
-// sensato da mettere come default. L'utente ha confermato di avere già
-// le credenziali SMTP per info@monitor.fvg.it dal proprio provider — da
-// impostare come variabili d'ambiente SOLO su Vercel (Settings →
-// Environment Variables), mai committate nel repository. Vedi
-// .env.example per l'elenco completo e dove trovarle di solito
-// (pannello email del provider del dominio, es. Topweb).
-const SMTP_HOST = process.env.SMTP_HOST;
-const SMTP_PORT = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 465;
-const SMTP_USER = process.env.SMTP_USER;
-const SMTP_PASSWORD = process.env.SMTP_PASSWORD;
-// 465 = SSL/TLS diretta (quasi sempre il caso per un provider di posta
-// "tradizionale"), 587 = STARTTLS. Di default `secure` segue la porta
-// (true solo per 465), ma resta sovrascrivibile esplicitamente nel raro
-// caso in cui il provider dell'utente si comporti diversamente.
-const SMTP_SECURE = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : SMTP_PORT === 465;
+// SOSTITUITO SMTP/Tophost con Resend (27/12/2026, richiesto dall'utente
+// dopo giorni di tentativi falliti con la casella SMTP di Tophost:
+// `535 5.7.8 authentication failed`, identico con host/porta/utente/
+// password cambiati più volte, password e webmail verificate separate.
+// Causa più probabile: Tophost rifiuta l'autenticazione SMTP quando
+// arriva da IP di cloud provider come Vercel — un blocco lato loro, non
+// risolvibile da qui). Resend invia via API HTTPS con un solo API key,
+// non via SMTP: elimina del tutto questa classe di problema. La casella
+// info@monitor.fvg.it continua a funzionare come sempre per RICEVERE
+// posta (niente toccato lì, è ancora gestita da Tophost) — cambia solo
+// il sistema che SPEDISCE i messaggi del modulo di contatto e gli
+// avvisi di obsolescenza.
+//
+// RESEND_API_KEY: generato dall'utente sul proprio account Resend
+// (Dashboard → API Keys), da impostare SOLO come variabile d'ambiente
+// su Vercel (Settings → Environment Variables), mai committato. Vedi
+// .env.example per il link alla guida.
+//
+// RESEND_MITTENTE: indirizzo "from" verificato su Resend — deve essere
+// su un dominio verificato lì (Dashboard → Domains), NON direttamente
+// info@monitor.fvg.it: Resend consiglia di verificare un sottodominio
+// dedicato all'invio (es. invii.monitor.fvg.it) invece del dominio
+// principale, proprio per non toccare i record MX esistenti di
+// Tophost che gestiscono la posta IN ENTRATA — i due sistemi (Resend
+// per inviare, Tophost per ricevere) convivono senza conflitti solo
+// se l'invio passa da un sottodominio separato. Se questa variabile
+// manca, si usa un indirizzo di fallback sul dominio di test di Resend
+// (onboarding@resend.dev) che funziona subito senza verifica ma SOLO
+// per test: Resend lo consegna in modo affidabile solo all'indirizzo
+// con cui ti sei registrato, non va bene per il traffico reale del
+// modulo di contatto — va sostituito con un mittente verificato prima
+// di un uso reale.
+const RESEND_API_KEY = process.env.RESEND_API_KEY;
+const MITTENTE = process.env.RESEND_MITTENTE || "FVG Monitor <onboarding@resend.dev>";
 
 // Destinatario del modulo — fisso al valore comunicato dall'utente, ma
 // sovrascrivibile senza toccare il codice se in futuro cambierà casella
@@ -41,35 +57,28 @@ const DESTINATARIO_OBSOLESCENZA = process.env.MONITORAGGIO_EMAIL_DESTINATARIO ||
 
 export class ConfigurazioneMailMancante extends Error {}
 
-function creaTransporter() {
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASSWORD) {
+function creaClient(): Resend {
+  if (!RESEND_API_KEY) {
     throw new ConfigurazioneMailMancante(
-      "SMTP_HOST / SMTP_USER / SMTP_PASSWORD non impostate — vedi .env.example"
+      "RESEND_API_KEY non impostata — vedi .env.example"
     );
   }
-  return nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: SMTP_PORT,
-    secure: SMTP_SECURE,
-    auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
-  });
+  return new Resend(RESEND_API_KEY);
 }
 
 export async function inviaMessaggioContatto(params: { nome: string; email: string; messaggio: string }) {
   const { nome, email, messaggio } = params;
-  const transporter = creaTransporter();
+  const resend = creaClient();
 
-  // `from` deve corrispondere alla casella autenticata (SMTP_USER): la
-  // maggior parte dei provider di posta rifiuta o marca come spam un
-  // mittente diverso da quello per cui ha verificato le credenziali.
-  // Il mittente del modulo (nome + email) va invece in `replyTo`, così
-  // chi riceve il messaggio può semplicemente premere "Rispondi" e
-  // scrivere direttamente alla persona che ha compilato il modulo,
-  // invece che alla casella info@ stessa.
-  await transporter.sendMail({
-    from: `"FVG Monitor — modulo di contatto" <${SMTP_USER}>`,
+  // Il mittente del modulo (nome + email) va in `replyTo`, così chi
+  // riceve il messaggio può semplicemente premere "Rispondi" e scrivere
+  // direttamente alla persona che ha compilato il modulo, invece che
+  // alla casella info@ stessa — stesso comportamento di quando si usava
+  // SMTP/Tophost, solo il trasporto è cambiato.
+  const { error } = await resend.emails.send({
+    from: MITTENTE,
     to: DESTINATARIO,
-    replyTo: `"${nome}" <${email}>`,
+    replyTo: `${nome} <${email}>`,
     subject: `Nuovo messaggio dal modulo di contatto — ${nome}`,
     text: `Nome: ${nome}\nEmail: ${email}\n\nMessaggio:\n${messaggio}`,
     html: `
@@ -81,6 +90,14 @@ export async function inviaMessaggioContatto(params: { nome: string; email: stri
       <p style="color:#888;font-size:12px">Inviato dal modulo di contatto di FVG Monitor.</p>
     `,
   });
+
+  if (error) {
+    // Stesso trattamento di un errore SMTP di prima: propagato come
+    // eccezione così che app/api/contatti/route.ts lo registri nei log
+    // del server (vedi commento lì) senza mostrarne il dettaglio al
+    // visitatore.
+    throw new Error(`Resend: invio fallito — ${error.name}: ${error.message}`);
+  }
 }
 
 // Invia UN SOLO riepilogo (non una mail per fonte) quando il Vercel Cron
@@ -90,7 +107,7 @@ export async function inviaMessaggioContatto(params: { nome: string; email: stri
 // problema").
 export async function inviaAvvisoObsolescenza(fontiObsolete: StatoFonte[]) {
   if (fontiObsolete.length === 0) return;
-  const transporter = creaTransporter();
+  const resend = creaClient();
 
   const righe = fontiObsolete.map((f) => {
     const zona = f.zone ? ` (${f.zone})` : "";
@@ -113,8 +130,8 @@ export async function inviaAvvisoObsolescenza(fontiObsolete: StatoFonte[]) {
     )
     .join("\n");
 
-  await transporter.sendMail({
-    from: `"FVG Monitor — controllo dati" <${SMTP_USER}>`,
+  const { error } = await resend.emails.send({
+    from: MITTENTE,
     to: DESTINATARIO_OBSOLESCENZA,
     subject: `FVG Monitor: ${fontiObsolete.length} ${
       fontiObsolete.length === 1 ? "fonte dati obsoleta" : "fonti dati obsolete"
@@ -135,6 +152,10 @@ export async function inviaAvvisoObsolescenza(fontiObsolete: StatoFonte[]) {
       <p style="color:#888;font-size:12px">Dettagli completi nella pagina /admin/dati del sito.</p>
     `,
   });
+
+  if (error) {
+    throw new Error(`Resend: invio fallito — ${error.name}: ${error.message}`);
+  }
 }
 
 // Scappatoia minima per i 5 caratteri HTML rilevanti — il messaggio
