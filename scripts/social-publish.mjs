@@ -126,21 +126,36 @@ const minutiDa = (hhmm) => {
 const attendi = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * fetch con timeout. Le richieste GET (sito, Supabase, stato Instagram)
- * vengono ritentate fino a 3 volte sugli errori di rete: il 27/12/2026 una
- * anteprima dei terremoti è fallita con un generico "fetch failed" su una
- * richiesta al sito che subito dopo rispondeva regolarmente. Le POST
- * (pubblicazioni) NON si ritentano: se la richiesta è arrivata, si
- * rischierebbe un post doppio. Il messaggio d'errore ora dice anche
- * quale indirizzo e quale causa di rete.
+ * fetch con timeout e fino a 3 tentativi sugli errori di rete. Le GET
+ * (sito, Supabase, stato Instagram) si ritentano sempre; le POST
+ * (pubblicazioni) solo se la connessione non si è mai aperta
+ * (ERRORI_CONNESSIONE), altrimenti si rischierebbe un post doppio. Il
+ * messaggio d'errore dice quale indirizzo e quale causa di rete.
  */
+// Errori di rete che avvengono PRIMA che la richiesta arrivi al server
+// (connessione mai aperta): anche una POST si può ritentare senza rischio
+// di post doppi. Il 27/12/2026 Telegram sendPhoto ha dato ETIMEDOUT in
+// connessione due volte di fila dal server di GitHub, mentre il
+// sendMessage subito dopo passava.
+const ERRORI_CONNESSIONE = new Set([
+  "ETIMEDOUT",
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
+  "UND_ERR_CONNECT_TIMEOUT",
+]);
+
 async function fetchConTimeout(url, opzioni = {}, ms = 30_000) {
-  const ritentabile = !opzioni.method || opzioni.method === "GET";
-  const tentativi = ritentabile ? 3 : 1;
+  const soloGet = !opzioni.method || opzioni.method === "GET";
+  const tentativi = 3;
   for (let i = 1; ; i++) {
     try {
       return await fetch(url, { ...opzioni, signal: AbortSignal.timeout(ms) });
     } catch (err) {
+      const codice = err.cause?.code ?? err.cause?.errors?.[0]?.code;
+      const ritentabile = soloGet || ERRORI_CONNESSIONE.has(codice);
       const host = (() => {
         try {
           const u = new URL(url);
@@ -150,8 +165,8 @@ async function fetchConTimeout(url, opzioni = {}, ms = 30_000) {
           return "indirizzo non valido";
         }
       })();
-      const causa = err.cause?.code || err.cause?.message || err.name;
-      if (i >= tentativi) throw new Error(`${err.message} (${host}: ${causa})`);
+      const causa = codice || err.cause?.message || err.name;
+      if (!ritentabile || i >= tentativi) throw new Error(`${err.message} (${host}: ${causa})`);
       console.warn(`Errore di rete verso ${host} (${causa}), nuovo tentativo ${i + 1}/${tentativi}`);
       await attendi(2000 * i);
     }
