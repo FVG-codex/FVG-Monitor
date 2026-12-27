@@ -5919,6 +5919,64 @@ della pagina (italiano) e verifica HTTP 200 anche in inglese
 (`/en/privacy`) e della pagina Contatti per il link nel footer.
 
 
+## Fix reale — Eventi: "domani"/"weekend"/"prossimi" vuoti durante un periodo molto denso (27/12/2026)
+
+Segnalato dall'utente: "nella pagina eventi si vedono solo gli eventi
+di oggi e non quelli dei giorni successivi" (monitor.fvg.it/eventi).
+
+**Diagnosi, verificata dal vivo** (browser collegato al computer
+dell'utente, turismofvg.it raggiungibile da lì, non dal sandbox cloud
+di questa sessione): navigando direttamente con gli stessi identici
+parametri query usati dall'ingestione
+(`?hidehighlights=true&start=...&end=...&page=N`), confermato che il
+filtro start/end e la paginazione lato server funzionano
+correttamente (non era quindi il dubbio aperto annotato nel codice al
+momento della costruzione del modulo, il 17/09/2026). La causa vera:
+durante le festività di fine anno, SOLO il 27/12 aveva da solo 89
+eventi reali — oltre il vecchio tetto di sicurezza di 12 pagine
+sull'INTERA finestra di 14 giorni (`EVENTI_MAX_PAGINE_PER_FINESTRA`,
+~96 card). "Domani"/"weekend"/"prossimi", tutti derivati filtrando
+quella stessa lista già saturata dal solo giorno corrente, risultavano
+vuoti o quasi — non perché quegli eventi non esistessero sul sito
+(verificato che esistono, e in quantità simile), ma perché la finestra
+condivisa non arrivava mai a includerli.
+
+**Fix**: `oggi`/`domani`/`weekend` non vengono più derivati filtrando
+la lista combinata di 14 giorni. Ciascuno viene ora richiesto con una
+finestra dedicata di un solo giorno (o due, per il weekend), che non
+compete più per lo stesso budget di pagine con gli altri 13 giorni —
+nuova funzione `eventiRisolviCard()` condivisa, nuova costante
+`EVENTI_MAX_PAGINE_DEFAULT` (20, alzata da 12) usata sia per queste
+finestre singole sia per la finestra combinata di "prossimi 14
+giorni" (che resta l'unica vista che, in teoria, può ancora non
+includere per intero un giorno eccezionale — inevitabile, essendo
+l'unica che prova a coprire tutta la finestra in un colpo solo:
+verificato dal vivo che con il nuovo tetto si ferma al 29/12 durante
+questo picco di eventi, contro il 27/12 soltanto di prima).
+
+**Scoperta aggiuntiva durante la verifica dal vivo**: oltre l'ultimo
+evento realmente corrispondente a una finestra richiesta, il sito
+continua a restituire pagine non vuote con il bottone "carica altri"
+ancora presente, ma piene di schede senza la struttura data attesa
+(probabilmente suggerimenti non pertinenti) — già scartate
+correttamente dal controllo esistente su titolo/giorno/mese mancanti,
+ma solo dopo aver scaricato inutilmente fino al tetto massimo di
+pagine. Aggiunta un'ottimizzazione: una pagina con schede trovate ma
+ZERO valide interrompe la paginazione subito, invece di proseguire
+fino al tetto — verificato dal vivo che questo riduce "domani" da 20 a
+7 richieste (43 eventi reali, tutti datati correttamente) e "oggi" da
+20 a 13 richieste (89 eventi, nessun troncamento).
+
+**Verificato interamente dal vivo contro turismofvg.it reale**
+(non solo node --check sulla sintassi): oggi 89 eventi/13 richieste,
+domani 43 eventi/7 richieste, prossimi 14 giorni troncato a 3 giorni
+effettivi (27-29/12) durante questo picco eccezionale, contro il
+singolo giorno soltanto di prima del fix. **Non verificabile da qui**:
+l'esecuzione reale su GitHub Actions (stessa logica, ma eseguita dal
+loro ambiente, non da questo browser) — da confermare dall'utente dopo
+il prossimo giro di ingestione.
+
+
 ## Idee future (annotate, non richieste esplicitamente per l'implementazione)
 
 - **Strutture ricettive — implementate il 26/08/2026** (vedi sezioni dedicate sopra): hub + 8 pagine, arricchimento contatti da OpenStreetMap lo stesso giorno, poi scraping incrementale turismofvg.it per gli Agriturismi (sempre 26/08/2026, vedi "Agriturismi — scraping incrementale turismofvg.it" sopra per i dettagli — DevTools fornito dall'utente, stesso metodo già servito per Tennis/Sci/Autobus). **Prossimo passo su questo modulo**: estendere lo scraping turismofvg.it alle altre 7 categorie (B&B, Affittacamere, Campeggi, Alberghi Diffusi, Sociali, Marina, Rifugi) — richiede prima di verificare che URL/etichette HTML siano gli stessi osservati per Agriturismi (non garantito), idealmente con un altro campione reale fornito dall'utente per categoria prima di aggiungerla a `TURISMOFVG_CATEGORIE`.

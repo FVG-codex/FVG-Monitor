@@ -1932,16 +1932,44 @@ async function ingestCarburanti() {
 // per data): non verificata con una richiesta reale da questa sessione,
 // ma resa innocua dallo stesso controllo difensivo.
 //
-// Tetto di sicurezza `EVENTI_MAX_PAGINE_PER_FINESTRA` pagine (8
-// card/pagina) sulla finestra di 14 giorni — un giorno eccezionalmente
+// Tetto di sicurezza `EVENTI_MAX_PAGINE_DEFAULT` pagine (~8 card/pagina)
+// per OGNI chiamata a `eventiFetchFinestra()` — un giorno eccezionalmente
 // denso di eventi oltre il tetto semplicemente non compare per intero
 // in quell'esecuzione (nessun errore, nessun dato inventato), invece di
 // scaricare un numero di pagine potenzialmente enorme ad ogni run.
+//
+// **Bug reale segnalato dall'utente il 27/12/2026**: "nella pagina
+// eventi si vedono solo gli eventi di oggi e non quelli dei giorni
+// successivi". Verificato dal vivo navigando direttamente
+// turismofvg.it con gli stessi identici parametri query usati da
+// questa ingestione (`?hidehighlights=true&start=...&end=...&page=N`):
+// il filtro start/end e la paginazione lato server funzionano
+// correttamente come già assunto (non era quindi il dubbio aperto
+// annotato sopra), MA durante le festività di fine anno un SOLO giorno
+// (il 27/12) aveva da solo più di 90 eventi — oltre 11 pagine piene
+// prima che comparisse il primo evento del 28/12. Il vecchio tetto di
+// 12 pagine sull'INTERA finestra di 14 giorni veniva quindi saturato
+// per intero dal solo giorno corrente: "domani"/"weekend"/"prossimi"
+// (tutti derivati filtrando quella stessa lista già tagliata) finivano
+// vuoti o quasi, non perché quegli eventi non esistessero sul sito, ma
+// perché la finestra condivisa non arrivava mai a includerli.
+//
+// Fix: "oggi"/"domani"/"weekend" vengono ora richiesti con finestre di
+// UN giorno ciascuna (vedi `ingestEventi()`), che non competono più per
+// lo stesso budget di pagine con gli altri 13 giorni — ciascuna ha
+// comunque il proprio stesso tetto di sicurezza, solo applicato a un
+// solo giorno alla volta invece che a 14 insieme. **Solo "Prossimi 14
+// giorni" può ancora, in teoria, non includere un giorno eccezionale
+// per intero** (stesso limite di sempre, qui inevitabile: è l'unica
+// vista che prova davvero a coprire l'intera finestra in un colpo
+// solo) — accettabile per una vista "panoramica di cosa c'è in
+// arrivo", non più per "cosa c'è oggi/domani", che ora è sempre
+// affidabile indipendentemente da quanto è denso un singolo giorno.
 // ---------------------------------------------------------------------
 
 const EVENTI_BASE_URL = "https://www.turismofvg.it/eventi";
 const EVENTI_FINESTRA_GIORNI = 14; // oggi + 13 giorni successivi
-const EVENTI_MAX_PAGINE_PER_FINESTRA = 12; // ~96 card, tetto di sicurezza
+const EVENTI_MAX_PAGINE_DEFAULT = 20; // ~160 card, tetto di sicurezza per chiamata
 
 const EVENTI_MESI_ABBR_IT = ["GEN", "FEB", "MAR", "APR", "MAG", "GIU", "LUG", "AGO", "SET", "OTT", "NOV", "DIC"];
 
@@ -2015,9 +2043,9 @@ function eventiEstraiCard($, el) {
   return { titolo, luogo, giorno, mese, orario, categoria, immagine, link };
 }
 
-async function eventiFetchFinestra(startIso, endIso) {
+async function eventiFetchFinestra(startIso, endIso, maxPagine = EVENTI_MAX_PAGINE_DEFAULT) {
   const card = [];
-  for (let pagina = 0; pagina < EVENTI_MAX_PAGINE_PER_FINESTRA; pagina++) {
+  for (let pagina = 0; pagina < maxPagine; pagina++) {
     const url = `${EVENTI_BASE_URL}?hidehighlights=true&start=${startIso}&end=${endIso}&page=${pagina}`;
     const res = await fetchConRetry(url, {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; FVGMonitorBot/1.0)" },
@@ -2031,71 +2059,118 @@ async function eventiFetchFinestra(startIso, endIso) {
     const trovate = $("a.c-eventsResults__item").toArray();
     if (trovate.length === 0) break;
 
+    let aggiunteValide = 0;
     for (const el of trovate) {
       const c = eventiEstraiCard($, el);
-      if (c) card.push(c);
+      if (c) {
+        card.push(c);
+        aggiunteValide++;
+      }
     }
+
+    // Scoperto il 27/12/2026 verificando dal vivo una finestra di un
+    // solo giorno (vedi commento esteso sopra le costanti): oltre
+    // l'ultimo evento realmente corrispondente, il sito continua a
+    // restituire pagine non vuote con "carica altri" ancora presente,
+    // ma piene di schede senza la struttura attesa (probabilmente
+    // suggerimenti non pertinenti alla data richiesta) — `eventiEstraiCard()`
+    // le scarta già tutte (nessun titolo/giorno/mese valido). Una pagina
+    // con card trovate ma ZERO valide è quindi il segnale pratico di
+    // "fine dei risultati veri", più affidabile del solo bottone
+    // "carica altri" (che resta presente anche su quelle pagine) — ci
+    // fermiamo qui invece di scaricare inutilmente fino al tetto
+    // massimo ad ogni esecuzione.
+    if (aggiunteValide === 0) break;
 
     if ($("a.js-loadmorebox__button").length === 0) break; // ultima pagina
   }
   return card;
 }
 
-async function ingestEventi() {
-  const oggiIso = oggiEuropeRome();
-  const finestra = eventiCostruisciFinestra(oggiIso);
-  const ultimaIso = finestra[finestra.length - 1].iso;
-
-  const card = await eventiFetchFinestra(oggiIso, ultimaIso);
-  if (card.length === 0) {
-    console.warn(
-      "Eventi: nessuna card estratta — la struttura HTML potrebbe essere cambiata, oppure il filtro start/end non funziona come atteso"
-    );
-    return;
-  }
-
-  const finestraLookup = new Map(finestra.map((f) => [`${f.giorno}|${f.mese}`, f.iso]));
-
-  const eventiConData = [];
+// Risolve una lista di card grezze (giorno/mese testuali) in eventi con
+// `dataIso` nota, scartando (con avviso) qualunque card il cui
+// giorno/mese non corrisponda a NESSUNA data attesa nella finestra —
+// mai una data indovinata — e deduplicando per link+data (stessa card
+// ripetuta da una pagina di "carica altri"). Usata sia per la finestra
+// combinata di 14 giorni ("prossimi") sia per ciascuna finestra di un
+// solo giorno (oggi/domani/weekend) — vedi `ingestEventi()`.
+function eventiRisolviCard(cardGrezze, finestraLookup, etichetta) {
+  const risolte = [];
   const visti = new Set();
   let scartate = 0;
-  for (const c of card) {
+  for (const c of cardGrezze) {
     const dataIso = finestraLookup.get(`${c.giorno}|${c.mese}`);
     if (!dataIso) {
       scartate++;
       continue;
     }
     const chiave = `${c.link}|${dataIso}`;
-    if (visti.has(chiave)) continue; // stessa card ripetuta da una pagina di "carica altri"
+    if (visti.has(chiave)) continue;
     visti.add(chiave);
-    eventiConData.push({ ...c, dataIso });
+    risolte.push({ ...c, dataIso });
   }
-
   if (scartate > 0) {
     console.warn(
-      `Eventi: ${scartate} card scartate (giorno/mese fuori dalla finestra richiesta — possibile che il filtro start/end non funzioni come atteso)`
+      `Eventi (${etichetta}): ${scartate} card scartate (giorno/mese fuori dalla finestra richiesta — possibile che il filtro start/end non funzioni come atteso)`
     );
   }
+  return risolte;
+}
 
-  eventiConData.sort((a, b) => (a.dataIso < b.dataIso ? -1 : a.dataIso > b.dataIso ? 1 : 0));
-
+async function ingestEventi() {
+  const oggiIso = oggiEuropeRome();
+  const finestra = eventiCostruisciFinestra(oggiIso);
+  const ultimaIso = finestra[finestra.length - 1].iso;
   const domaniIso = finestra[1]?.iso ?? null;
   const { sabato: sabatoIso, domenica: domenicaIso } = eventiProssimoWeekend(oggiIso);
+  const finestraLookup = new Map(finestra.map((f) => [`${f.giorno}|${f.mese}`, f.iso]));
 
-  const oggi = eventiConData.filter((e) => e.dataIso === oggiIso);
-  const domani = domaniIso ? eventiConData.filter((e) => e.dataIso === domaniIso) : [];
-  const weekend = eventiConData.filter((e) => e.dataIso === sabatoIso || e.dataIso === domenicaIso);
+  // "Prossimi 14 giorni": un'unica finestra combinata, come sempre —
+  // può non includere per intero un giorno eccezionalmente denso (vedi
+  // commento esteso sopra le costanti), accettabile per questa vista
+  // d'insieme.
+  const cardFinestra = await eventiFetchFinestra(oggiIso, ultimaIso);
+  if (cardFinestra.length === 0) {
+    console.warn(
+      "Eventi: nessuna card estratta — la struttura HTML potrebbe essere cambiata, oppure il filtro start/end non funziona come atteso"
+    );
+    return;
+  }
+  const prossimi = eventiRisolviCard(cardFinestra, finestraLookup, "prossimi 14 giorni").sort((a, b) =>
+    a.dataIso < b.dataIso ? -1 : a.dataIso > b.dataIso ? 1 : 0
+  );
+
+  // "Oggi"/"domani"/"weekend": finestre dedicate di un solo giorno
+  // ciascuna (27/12/2026, fix del bug segnalato dall'utente — vedi
+  // commento esteso sopra le costanti). Ogni giorno richiesto una sola
+  // volta anche se compare in più categorie (es. se oggi è domenica,
+  // "weekend" coincide con "oggi" — niente richiesta doppia).
+  const giorniRichiesti = [...new Set([oggiIso, domaniIso, sabatoIso, domenicaIso].filter(Boolean))];
+  const perGiorno = new Map(); // dataIso -> Evento[]
+  for (const giornoIso of giorniRichiesti) {
+    try {
+      const cardGiorno = await eventiFetchFinestra(giornoIso, giornoIso);
+      perGiorno.set(giornoIso, eventiRisolviCard(cardGiorno, finestraLookup, giornoIso));
+    } catch (err) {
+      console.warn(`Eventi: finestra del giorno ${giornoIso} non disponibile (${err.message}) — resta vuota`);
+      perGiorno.set(giornoIso, []);
+    }
+  }
+
+  const oggi = perGiorno.get(oggiIso) ?? [];
+  const domani = domaniIso ? perGiorno.get(domaniIso) ?? [] : [];
+  const weekend = [...(sabatoIso ? perGiorno.get(sabatoIso) ?? [] : []), ...(perGiorno.get(domenicaIso) ?? [])];
 
   await upsertSnapshot("eventi:turismofvg", "eventi", null, {
     oggi,
     domani,
     weekend,
-    prossimi: eventiConData,
+    prossimi,
     finestra: { da: oggiIso, a: ultimaIso },
     aggiornato_al: new Date().toISOString(),
   });
   console.log(
-    `Eventi aggiornati: ${eventiConData.length} nella finestra ${oggiIso}→${ultimaIso} (oggi ${oggi.length}, domani ${domani.length}, weekend ${weekend.length})`
+    `Eventi aggiornati: ${prossimi.length} nei prossimi 14 giorni ${oggiIso}→${ultimaIso} (oggi ${oggi.length}, domani ${domani.length}, weekend ${weekend.length})`
   );
 }
 

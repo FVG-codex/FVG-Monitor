@@ -21,6 +21,41 @@ export type VoceChangelog = {
 
 export const CHANGELOG: VoceChangelog[] = [
   {
+    data: "27/12/2026",
+    titolo: "Risolto: nella pagina Eventi comparivano solo gli eventi di oggi",
+    dettagli: [
+      "\"Domani\", \"Weekend\" e \"Prossimi 14 giorni\" tornano a mostrare gli eventi giusti: durante un periodo eccezionalmente ricco di eventi (le feste di fine anno) la lista restava \"intasata\" dagli eventi di un solo giorno.",
+    ],
+  },
+  {
+    data: "27/12/2026",
+    titolo: "Nuova pagina Privacy Policy",
+    dettagli: [
+      "In fondo a ogni pagina, subito dopo \"Contatti\", un nuovo link alla Privacy Policy del sito: spiega quali dati trattiamo e perché, disponibile in tutte le lingue del sito.",
+    ],
+  },
+  {
+    data: "27/12/2026",
+    titolo: "Risolto un problema che impediva l'invio dal modulo contatti",
+    dettagli: [
+      "Il modulo nella pagina Contatti torna a funzionare correttamente: i messaggi arrivano di nuovo a destinazione.",
+    ],
+  },
+  {
+    data: "20/12/2026",
+    titolo: "Homepage: tolte le informazioni sui voli, aggiunte Farmacie aperte domenica e Guardie mediche",
+    dettagli: [
+      "Al posto del pannello sui voli di Trieste Airport (restano disponibili su /trasporti per chi li cerca), due nuovi riquadri: le farmacie aperte la prossima domenica e un riepilogo delle guardie mediche con il numero da chiamare.",
+    ],
+  },
+  {
+    data: "20/12/2026",
+    titolo: "Nuova sotto-sezione in Farmacie: \"Farmacie aperte domenica\"",
+    dettagli: [
+      "Una nuova pagina sotto Farmacie mostra chi è aperto la domenica, con aggiornamento automatico ogni settimana a partire dal lunedì successivo.",
+    ],
+  },
+  {
     data: "24/11/2026",
     titolo: "Prezzo dei carburanti sbloccato (era fermo da un mese)",
     dettagli: [
