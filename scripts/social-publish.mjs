@@ -125,8 +125,37 @@ const minutiDa = (hhmm) => {
 
 const attendi = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * fetch con timeout. Le richieste GET (sito, Supabase, stato Instagram)
+ * vengono ritentate fino a 3 volte sugli errori di rete: il 27/12/2026 una
+ * anteprima dei terremoti è fallita con un generico "fetch failed" su una
+ * richiesta al sito che subito dopo rispondeva regolarmente. Le POST
+ * (pubblicazioni) NON si ritentano: se la richiesta è arrivata, si
+ * rischierebbe un post doppio. Il messaggio d'errore ora dice anche
+ * quale indirizzo e quale causa di rete.
+ */
 async function fetchConTimeout(url, opzioni = {}, ms = 30_000) {
-  return fetch(url, { ...opzioni, signal: AbortSignal.timeout(ms) });
+  const ritentabile = !opzioni.method || opzioni.method === "GET";
+  const tentativi = ritentabile ? 3 : 1;
+  for (let i = 1; ; i++) {
+    try {
+      return await fetch(url, { ...opzioni, signal: AbortSignal.timeout(ms) });
+    } catch (err) {
+      const host = (() => {
+        try {
+          const u = new URL(url);
+          // niente token nel messaggio (es. l'URL dell'API Telegram contiene quello del bot)
+          return `${u.host}${u.pathname.replace(/\/bot[^/]+/, "/bot***")}`;
+        } catch {
+          return "indirizzo non valido";
+        }
+      })();
+      const causa = err.cause?.code || err.cause?.message || err.name;
+      if (i >= tentativi) throw new Error(`${err.message} (${host}: ${causa})`);
+      console.warn(`Errore di rete verso ${host} (${causa}), nuovo tentativo ${i + 1}/${tentativi}`);
+      await attendi(2000 * i);
+    }
+  }
 }
 
 function piattaformaConfigurata(p) {
