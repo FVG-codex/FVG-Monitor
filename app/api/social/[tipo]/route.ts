@@ -27,9 +27,11 @@ export async function GET(req: NextRequest, { params }: { params: { tipo: string
   const giorno = req.nextUrl.searchParams.get("giorno") || giornoLocale();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(giorno)) return NextResponse.json({ errore: "giorno non valido" }, { status: 400 });
   const demo = req.nextUrl.searchParams.get("demo") === "1";
+  // post a evento (es. terremoti): id dell'evento alla fonte
+  const evento = req.nextUrl.searchParams.get("evento") || undefined;
 
   try {
-    const dati = await generatore.caricaDati({ demo, giorno });
+    const dati = await generatore.caricaDati({ demo, giorno, evento });
     const contenuto = generatore.contenuto(dati, { giorno, urlSito: urlSitoPubblico(req.nextUrl.origin) });
     return NextResponse.json(contenuto, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {

@@ -3,11 +3,14 @@
 // implementa GeneratoreSocial, registrarlo qui e aggiungerlo a
 // PROGRAMMA in scripts/social-publish.mjs (orario + piattaforme).
 
-import { meteoMattino } from "./meteoMattino";
+import { meteoDomani, meteoMattino } from "./meteoMattino";
+import { terremoto } from "./terremoto";
 import type { GeneratoreSocial } from "./tipi";
 
 export const GENERATORI: Record<string, GeneratoreSocial<any>> = {
   [meteoMattino.tipo]: meteoMattino,
+  [meteoDomani.tipo]: meteoDomani,
+  [terremoto.tipo]: terremoto,
 };
 
 export function urlSitoPubblico(origineRichiesta: string): string {
