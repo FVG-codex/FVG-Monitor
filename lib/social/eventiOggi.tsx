@@ -111,9 +111,43 @@ const DEMO: Evento[] = [
   { titolo: "Laboratorio per bambini", luogo: "Tolmezzo", orario: "15:00", categoria: "Bambini", link: "#", dataIso: "" },
   { titolo: "GospeLive 2026 - Nathan Mitchell Voices of Inspiration", luogo: "Piancavallo", orario: "21:00", categoria: "Musica", link: "#", dataIso: "" },
   { titolo: "Tombola di Natale", luogo: "Pordenone", orario: "16:00", categoria: "Tradizioni", link: "#", dataIso: "" },
+  // titoli lunghi e senza orario, come la prima card reale del 28/12/2026
+  { titolo: "60° Anniversario della posa della prima pietra del paese di Vajont", luogo: "Vajont", orario: "", categoria: "Interesse locale", link: "#", dataIso: "" },
+  { titolo: "FantaLibro: il cantico delle creature.", luogo: "Piancavallo", orario: "", categoria: "Family", link: "#", dataIso: "" },
+  { titolo: "Fine Anno in musica", luogo: "Azzano Decimo", orario: "", categoria: "Musica", link: "#", dataIso: "" },
+  { titolo: "La magia del Natale: Natale a Pordenone 2026 - Ciao Musica!", luogo: "Pordenone", orario: "", categoria: "Musica", link: "#", dataIso: "" },
+  { titolo: "La Magia del Natale. Natale a Pordenone 2026 - Natale con le Renne", luogo: "Pordenone", orario: "", categoria: "Spettacoli teatrali", link: "#", dataIso: "" },
 ];
 
-const RIGHE_PER_CARD = 6;
+// Quanti eventi per card (28/12/2026, dopo la prima card reale): al massimo
+// 5, e meno se i titoli sono lunghi. Con 6 eventi dai titoli su due righe
+// l'elenco non entrava nella card e satori comprimeva l'intestazione,
+// sovrapponendo "Provincia di …" al titolo. Si stima l'altezza di ogni
+// riga dal numero di righe del titolo e ci si ferma prima di superare lo
+// spazio disponibile.
+const MAX_EVENTI_PER_CARD = 5;
+const MIN_EVENTI_PER_CARD = 3;
+const SPAZIO_ELENCO_PX = 760;
+
+/** Righe stimate del titolo (Barlow condensed 38px su ~690px: ~44 caratteri per riga). */
+function righeTitolo(titolo: string, conOra: boolean): number {
+  const perRiga = conOra ? 40 : 48;
+  return Math.min(2, Math.max(1, Math.ceil(titolo.length / perRiga)));
+}
+
+function sceltaEventi(eventi: Evento[], conOra: boolean): Evento[] {
+  const scelti: Evento[] = [];
+  let altezza = 0;
+  for (const e of eventi) {
+    if (scelti.length >= MAX_EVENTI_PER_CARD) break;
+    // padding 36 + titolo 43 px per riga + luogo/categoria 35 + spazio fra le righe 18
+    const h = 36 + righeTitolo(tronca(titoloLeggibile(e.titolo), 70), conOra) * 43 + 35 + 18;
+    if (scelti.length >= MIN_EVENTI_PER_CARD && altezza + h > SPAZIO_ELENCO_PX) break;
+    scelti.push(e);
+    altezza += h;
+  }
+  return scelti;
+}
 
 export const eventiOggi: GeneratoreSocial<DatiEventiOggi> = {
   tipo: "eventi-oggi",
@@ -199,7 +233,9 @@ export const eventiOggi: GeneratoreSocial<DatiEventiOggi> = {
     const { province } = perProvincia(dati.eventi ?? []);
     const prov = province.find((p) => p.slug === card) ?? province[0];
     const eventi = prov?.eventi ?? [];
-    const visibili = eventi.slice(0, RIGHE_PER_CARD);
+    // colonna dell'ora solo se almeno un evento della card ce l'ha
+    const conOra = eventi.slice(0, MAX_EVENTI_PER_CARD).some((e) => e.orario);
+    const visibili = sceltaEventi(eventi, conOra);
     const resto = eventi.length - visibili.length;
     const indice = prov ? province.indexOf(prov) + 1 : 1;
 
@@ -247,12 +283,12 @@ export const eventiOggi: GeneratoreSocial<DatiEventiOggi> = {
         </div>
 
         {/* Titolo */}
-        <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "96px", lineHeight: 1, marginTop: "40px" }}>Eventi di oggi</div>
-        <div style={{ display: "flex", alignItems: "baseline", gap: "18px", marginTop: "14px" }}>
+        <div style={{ display: "flex", flexShrink: 0, fontFamily: "Barlow", fontWeight: 700, fontSize: "96px", lineHeight: 1, marginTop: "40px" }}>Eventi di oggi</div>
+        <div style={{ display: "flex", flexShrink: 0, alignItems: "baseline", gap: "18px", marginTop: "14px" }}>
           <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "54px", color: COLORI.cool }}>{prov ? `Provincia di ${prov.nome}` : "FVG"}</div>
           <div style={{ display: "flex", fontStyle: "italic", fontSize: "38px", color: COLORI.inkDim }}>{dataEstesa(giorno)}</div>
         </div>
-        <div style={{ display: "flex", width: "180px", height: "6px", backgroundColor: COLORI.warm, marginTop: "26px" }} />
+        <div style={{ display: "flex", flexShrink: 0, width: "180px", height: "6px", backgroundColor: COLORI.warm, marginTop: "26px" }} />
 
         {/* Elenco */}
         <div style={{ display: "flex", flexDirection: "column", marginTop: "30px", gap: "18px" }}>
@@ -269,9 +305,11 @@ export const eventiOggi: GeneratoreSocial<DatiEventiOggi> = {
                 padding: "18px 26px",
               }}
             >
-              <div style={{ display: "flex", width: "112px", flexShrink: 0, fontFamily: "Barlow", fontWeight: 700, fontSize: "40px", lineHeight: 1.1, color: e.orario ? COLORI.warm : COLORI.inkFaint }}>
-                {e.orario ? e.orario.replace(".", ":") : "—"}
-              </div>
+              {conOra && (
+                <div style={{ display: "flex", width: "112px", flexShrink: 0, fontFamily: "Barlow", fontWeight: 700, fontSize: "40px", lineHeight: 1.1, color: e.orario ? COLORI.warm : COLORI.inkFaint }}>
+                  {e.orario ? e.orario.replace(".", ":") : "—"}
+                </div>
+              )}
               <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
                 <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "38px", lineHeight: 1.12 }}>{tronca(titoloLeggibile(e.titolo), 70)}</div>
                 <div style={{ display: "flex", fontSize: "27px", color: COLORI.inkDim, marginTop: "4px" }}>
@@ -289,7 +327,7 @@ export const eventiOggi: GeneratoreSocial<DatiEventiOggi> = {
         )}
 
         <div style={{ display: "flex", flex: 1 }} />
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", borderTop: `2px solid ${COLORI.line}`, paddingTop: "18px" }}>
+        <div style={{ display: "flex", flexShrink: 0, alignItems: "flex-end", justifyContent: "space-between", borderTop: `2px solid ${COLORI.line}`, paddingTop: "18px" }}>
           <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "38px", color: COLORI.cool }}>monitor.fvg.it</div>
           <div style={{ display: "flex", fontSize: "24px", color: COLORI.inkFaint }}>Fonte: turismoFVG</div>
         </div>
