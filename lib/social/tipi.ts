@@ -23,6 +23,12 @@ export type ContenutoSocial = {
   pronto: boolean;
   motivo?: string;
   testi: TestiPerPiattaforma;
+  /**
+   * Post con più immagini (carosello, dal 28/12/2026: eventi per
+   * provincia): identificativi delle card, nell'ordine, da chiedere a
+   * /api/social/<tipo>/immagine?card=<id>. Assente = una sola immagine.
+   */
+  immagini?: string[];
 };
 
 /** Un evento candidato alla pubblicazione (post "a evento", es. terremoti). */
@@ -50,5 +56,5 @@ export type GeneratoreSocial<D> = {
   /** Testi per le piattaforme + verifica che i dati siano pronti. */
   contenuto(dati: D, opzioni: { giorno: string; urlSito: string }): ContenutoSocial;
   /** JSX della card 1080×1350 (4:5), renderizzato con next/og. */
-  card(dati: D, opzioni: { giorno: string }): JSX.Element;
+  card(dati: D, opzioni: { giorno: string; card?: string }): JSX.Element;
 };

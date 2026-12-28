@@ -24,6 +24,7 @@ Post attivi:
 |---|---|---|
 | `meteo-mattino` | 07:30 (finestra fino alle 10:30) | Previsioni OSMER di oggi, mappa con icone per zona, min/max pianura e costa, PM10 di ieri |
 | `meteo-domani` | 19:30 (finestra fino alle 22:30) | "Domani in FVG": previsioni OSMER del giorno dopo, mappa con icone per zona, min/max pianura e costa (senza PM10) |
+| `eventi-oggi` | 12:00 (finestra fino alle 15:00) | "Eventi di oggi": **carosello** con una card per provincia (Trieste, Gorizia, Udine, Pordenone), fino a 6 eventi per card (prima quelli con un orario), dallo snapshot `eventi:turismofvg` → `oggi`. Province senza eventi saltate; nessuna immagine degli eventi (foto di terzi) |
 
 Post a evento (dal 27/12/2026):
 
@@ -35,7 +36,9 @@ I terremoti sono letti direttamente dall'INGV (FDSN Event Web Service) dalla rou
 
 La card mostra la sagoma della regione con un'icona meteo sui quattro capoluoghi, su Lignano (zona OSMER A8) e sulle due zone montane: Carnia (A1, Alpi Carniche) e Tarvisiano (A2, Alpi Giulie). I punti sono definiti in `PUNTI_MAPPA`. Le zone arrivano dal campo `per_zona` (A1–A9: cielo, pioggia, temporale, nebbia, neve) dello snapshot `meteo:previsioni`. Le icone sono ricavate dalle descrizioni OSMER (`classificaIcona()` in `meteoMattino.tsx`, tramite parole chiave); la neve viene dal campo separato `NEVE_DESCRIZIONE` dell'XML. Gli intervalli di temperatura OSMER ("6/9") sono mostrati come "6–9°" su due righe.
 
-Entrambi i post nascono da `creaGeneratoreMeteo()` in `meteoMattino.tsx`: cambiano solo il giorno mostrato, il titolo, l'emoji e la riga PM10.
+**Caroselli (dal 28/12/2026):** un contenuto può indicare più card in `immagini` (es. `["trieste","udine",…]`); la route immagine le genera con `&card=<id>`. Lo script pubblica un album su Telegram (`sendMediaGroup`), un post con più foto su Facebook (foto caricate con `published=false`, poi `/feed` con `attached_media`) e un carosello su Instagram (contenitori `is_carousel_item`, poi `media_type=CAROUSEL`). La provincia degli eventi si ricava dal comune (`provinciaDaComune()` in `lib/comuniFvg.ts`) più alcune località che non sono comuni (`LOCALITA` in `lib/social/eventiOggi.tsx`, es. Piancavallo).
+
+I due post meteo nascono da `creaGeneratoreMeteo()` in `meteoMattino.tsx`: cambiano solo il giorno mostrato, il titolo, l'emoji e la riga PM10.
 
 **Mappa nel post del mattino:** il dettaglio per zona della giornata di oggi viene dalla scadenza "DOMANI" del bollettino di ieri. Verso le 11 OSMER pubblica il bollettino nuovo, che copre domani e dopodomani; da quel momento per oggi resta solo il testo "OGGI" del sito OSMER, senza zone, e la card passa da sola alla versione solo testo. Il post delle 07:30 ha quindi sempre la mappa; una prova fatta nel pomeriggio no (normale). Il post della sera (`meteo-domani`) usa la scadenza "DOMANI" del bollettino uscito in giornata, quindi ha sempre la mappa.
 
