@@ -51,6 +51,13 @@ const PROGRAMMA = [
     finestraOre: 3,
     piattaforme: ["telegram", "facebook", "instagram", "whatsapp"],
   },
+  // 28/12/2026 — eventi del giorno, carosello con una card per provincia
+  {
+    tipo: "eventi-oggi",
+    ora: "12:00",
+    finestraOre: 3,
+    piattaforme: ["telegram", "facebook", "instagram", "whatsapp"],
+  },
   // 27/12/2026 — previsioni del giorno dopo, avviato da cron-job.org alle 19:30
   {
     tipo: "meteo-domani",
@@ -262,6 +269,34 @@ async function telegramFotoETesto(chatId, jpeg, testo, parseMode, silenzioso = f
   return foto;
 }
 
+/** Telegram: album (sendMediaGroup, max 10 foto), didascalia sulla prima foto. */
+async function telegramAlbum(chatId, jpegs, testo, parseMode, silenzioso = false) {
+  const form = new FormData();
+  form.append("chat_id", chatId);
+  if (silenzioso) form.append("disable_notification", "true");
+  const inDidascalia = testo && testo.length <= 1024;
+  const media = jpegs.map((_, i) => ({
+    type: "photo",
+    media: `attach://foto${i}`,
+    ...(i === 0 && inDidascalia ? { caption: testo, ...(parseMode ? { parse_mode: parseMode } : {}) } : {}),
+  }));
+  form.append("media", JSON.stringify(media));
+  jpegs.forEach((j, i) => form.append(`foto${i}`, new Blob([j], { type: "image/jpeg" }), `fvg-monitor-${i + 1}.jpg`));
+  const messaggi = await telegram("sendMediaGroup", form);
+  if (testo && !inDidascalia) {
+    await telegram(
+      "sendMessage",
+      JSON.stringify({ chat_id: chatId, text: testo, ...(parseMode ? { parse_mode: parseMode } : {}), link_preview_options: { is_disabled: true }, ...(silenzioso ? { disable_notification: true } : {}) })
+    );
+  }
+  return messaggi[0];
+}
+
+/** Una o più immagini: foto singola o album. */
+async function telegramImmagini(chatId, jpegs, testo, parseMode, silenzioso = false) {
+  return jpegs.length > 1 ? telegramAlbum(chatId, jpegs, testo, parseMode, silenzioso) : telegramFotoETesto(chatId, jpegs[0], testo, parseMode, silenzioso);
+}
+
 async function avvisaAdmin(testo) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_ADMIN_CHAT_ID) return;
   try {
@@ -307,19 +342,52 @@ async function pubblicaFacebook(urlImmagine, testo) {
   return r.post_id ?? r.id;
 }
 
-async function pubblicaInstagram(urlImmagine, testo) {
-  const contenitore = await graph(`${env.META_IG_USER_ID}/media`, { image_url: urlImmagine, caption: testo });
-  // Il contenitore va elaborato da Meta prima di poterlo pubblicare
+/** Il contenitore Instagram va elaborato da Meta prima di poterlo pubblicare. */
+async function attendiContenitore(idContenitore) {
   for (let i = 0; i < 12; i++) {
-    const s = await graph(contenitore.id, { fields: "status_code,status" }, "GET");
-    if (s.status_code === "FINISHED") break;
+    const s = await graph(idContenitore, { fields: "status_code,status" }, "GET");
+    if (s.status_code === "FINISHED") return;
     if (s.status_code === "ERROR" || s.status_code === "EXPIRED") {
       throw new Error(`Instagram: contenitore in stato ${s.status_code} (${s.status ?? "nessun dettaglio"})`);
     }
     await attendi(5000);
   }
+}
+
+async function pubblicaInstagram(urlImmagine, testo) {
+  const contenitore = await graph(`${env.META_IG_USER_ID}/media`, { image_url: urlImmagine, caption: testo });
+  await attendiContenitore(contenitore.id);
   const pubblicato = await graph(`${env.META_IG_USER_ID}/media_publish`, { creation_id: contenitore.id });
   return pubblicato.id;
+}
+
+// --- Post con più immagini (28/12/2026, eventi per provincia) -----------
+
+/** Instagram: un contenitore per immagine (is_carousel_item), poi il CAROUSEL con la didascalia. */
+async function pubblicaInstagramCarosello(urlImmagini, testo) {
+  const figli = [];
+  for (const url of urlImmagini) {
+    const c = await graph(`${env.META_IG_USER_ID}/media`, { image_url: url, is_carousel_item: "true" });
+    figli.push(c.id);
+  }
+  for (const id of figli) await attendiContenitore(id);
+  const carosello = await graph(`${env.META_IG_USER_ID}/media`, { media_type: "CAROUSEL", children: figli.join(","), caption: testo });
+  await attendiContenitore(carosello.id);
+  const pubblicato = await graph(`${env.META_IG_USER_ID}/media_publish`, { creation_id: carosello.id });
+  return pubblicato.id;
+}
+
+/** Facebook: foto caricate non pubblicate, poi un unico post sulla Pagina che le allega tutte. */
+async function pubblicaFacebookAlbum(urlImmagini, testo) {
+  const foto = [];
+  for (const url of urlImmagini) {
+    const r = await graph(`${env.META_PAGE_ID}/photos`, { url, published: "false" });
+    foto.push(r.id);
+  }
+  const parametri = { message: testo };
+  foto.forEach((id, i) => (parametri[`attached_media[${i}]`] = JSON.stringify({ media_fbid: id })));
+  const post = await graph(`${env.META_PAGE_ID}/feed`, parametri);
+  return post.id;
 }
 
 // ---------------------------------------------------------------------
@@ -343,21 +411,28 @@ async function caricaImmagine(urlImmagine) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-async function pubblicaSu(piattaforma, { contenuto, jpeg, urlImmagine, id, silenzioso }) {
+/** `jpegs` e `urlImmagini`: una sola immagine o le card di un carosello, nell'ordine. */
+async function pubblicaSu(piattaforma, { contenuto, jpegs, urlImmagini, id, silenzioso }) {
   const t = contenuto.testi;
+  const carosello = urlImmagini.length > 1;
   switch (piattaforma) {
     case "telegram": {
-      const r = await telegramFotoETesto(env.TELEGRAM_CHANNEL_ID, jpeg, t.telegram, "HTML", silenzioso);
+      const r = await telegramImmagini(env.TELEGRAM_CHANNEL_ID, jpegs, t.telegram, "HTML", silenzioso);
       return String(r.message_id);
     }
     case "facebook":
-      return pubblicaFacebook(urlImmagine, t.facebook);
+      return carosello ? pubblicaFacebookAlbum(urlImmagini, t.facebook) : pubblicaFacebook(urlImmagini[0], t.facebook);
     case "instagram":
-      return pubblicaInstagram(urlImmagine, t.instagram);
+      return carosello ? pubblicaInstagramCarosello(urlImmagini, t.instagram) : pubblicaInstagram(urlImmagini[0], t.instagram);
     case "whatsapp": {
-      // Bozza: immagine + testo come messaggio a sé (senza formattazione
+      // Bozza: immagine/i + testo come messaggio a sé (senza formattazione
       // Telegram, così *grassetto* e _corsivo_ restano per WhatsApp).
-      await telegramFotoETesto(env.TELEGRAM_ADMIN_CHAT_ID, jpeg, `📲 Bozza per il canale WhatsApp — ${id}\nInoltra l'immagine e copia il testo del messaggio qui sotto.`, null);
+      await telegramImmagini(
+        env.TELEGRAM_ADMIN_CHAT_ID,
+        jpegs,
+        `📲 Bozza per il canale WhatsApp — ${id}\nInoltra ${carosello ? "le immagini" : "l'immagine"} e copia il testo del messaggio qui sotto.`,
+        null
+      );
       const m = await telegram(
         "sendMessage",
         JSON.stringify({ chat_id: env.TELEGRAM_ADMIN_CHAT_ID, text: t.whatsapp, link_preview_options: { is_disabled: true } })
@@ -367,6 +442,13 @@ async function pubblicaSu(piattaforma, { contenuto, jpeg, urlImmagine, id, silen
     default:
       throw new Error(`Piattaforma sconosciuta: ${piattaforma}`);
   }
+}
+
+/** URL delle immagini di un contenuto: una sola, o una per card del carosello. */
+function urlImmaginiDi(contenuto, tipo, query, versione) {
+  const base = `${SITO}/api/social/${tipo}/immagine?${query}${DEMO}&v=${versione}`;
+  const card = contenuto.immagini ?? [];
+  return card.length > 0 ? card.map((c) => `${base}&card=${encodeURIComponent(c)}`) : [base];
 }
 
 /** Piattaforme della voce, filtrate per SOCIAL_PIATTAFORME e credenziali. */
@@ -388,9 +470,10 @@ async function inviaAnteprima(id, tipo, query) {
     await avvisaAdmin(`👀 Anteprima ${id}: dati non pronti — ${contenuto.motivo}`);
     return;
   }
-  const jpeg = await caricaImmagine(`${SITO}/api/social/${tipo}/immagine?${query}${DEMO}&v=${Date.now()}`);
+  const jpegs = [];
+  for (const url of urlImmaginiDi(contenuto, tipo, query, Date.now())) jpegs.push(await caricaImmagine(url));
   const admin = env.TELEGRAM_ADMIN_CHAT_ID;
-  await telegramFotoETesto(admin, jpeg, `👀 ANTEPRIMA ${id} — così apparirà su Telegram:`, null);
+  await telegramImmagini(admin, jpegs, `👀 ANTEPRIMA ${id} — così apparirà su Telegram:`, null);
   await telegram("sendMessage", JSON.stringify({ chat_id: admin, text: contenuto.testi.telegram, parse_mode: "HTML", link_preview_options: { is_disabled: true } }));
   await telegram("sendMessage", JSON.stringify({ chat_id: admin, text: `— Facebook —\n\n${contenuto.testi.facebook}`, link_preview_options: { is_disabled: true } }));
   await telegram("sendMessage", JSON.stringify({ chat_id: admin, text: `— Instagram —\n\n${contenuto.testi.instagram}` }));
@@ -426,13 +509,15 @@ async function pubblicaConRegistro({ id, tipo, giorno, attive, query, silenzioso
   registro.tentativi += 1;
   await scriviRegistro({ ...registro, stato: "in_corso" });
 
-  const urlImmagine = `${SITO}/api/social/${tipo}/immagine?${query}${DEMO}&v=${registro.tentativi}`;
-  const jpeg = await caricaImmagine(urlImmagine); // verifica + "riscalda" la cache prima di Meta
+  const urlImmagini = urlImmaginiDi(contenuto, tipo, query, registro.tentativi);
+  // verifica + "riscalda" la cache prima di Meta, che scarica le immagini dagli stessi URL
+  const jpegs = [];
+  for (const url of urlImmagini) jpegs.push(await caricaImmagine(url));
 
   const esiti = { ...(registro.esiti ?? {}) };
   for (const p of daFare) {
     try {
-      const idPost = await pubblicaSu(p, { contenuto, jpeg, urlImmagine, id, silenzioso });
+      const idPost = await pubblicaSu(p, { contenuto, jpegs, urlImmagini, id, silenzioso });
       esiti[p] = { ok: true, id: idPost, il: new Date().toISOString() };
       console.log(`${etichetta} ✓ ${p} (${idPost})`);
     } catch (err) {
