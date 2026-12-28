@@ -5976,6 +5976,72 @@ l'esecuzione reale su GitHub Actions (stessa logica, ma eseguita dal
 loro ambiente, non da questo browser) — da confermare dall'utente dopo
 il prossimo giro di ingestione.
 
+**Correzione, vedi sezione successiva**: questo fix, applicato in
+produzione, si è rivelato incompleto — "weekend"/"prossimi" sono
+tornati vuoti/troncati nell'esecuzione reale di GitHub Actions, pur
+funzionando "oggi"/"domani". Diagnosi e secondo fix nella sezione
+"Fix reale #2 — Eventi: weekend/prossimi ancora vuoti dopo il deploy
+(28/12/2026)" qui sotto.
+
+
+## Fix reale #2 — Eventi: weekend/prossimi ancora vuoti dopo il deploy (28/12/2026)
+
+Segnalato dall'utente, lo stesso giorno in cui il fix sopra è stato
+applicato e distribuito: "ora legge i dati di 'oggi' e 'domani', ma
+non fornisce weekend e prossimi 14 giorni".
+
+**Diagnosi, verificata dal vivo**: controllato cosa mostra davvero
+`/eventi` in produzione — "oggi" corretto, "weekend" "Nessun evento
+trovato", "prossimi 14 giorni" fermo a soli 2 giorni (28-29/12, 47
+schede). Verificato poi, con richieste dirette a turismofvg.it che
+replicano esattamente la logica di produzione, che gli eventi
+richiesti esistevano davvero e in abbondanza (sabato 02/01: 43 eventi;
+domenica 03/01: 57 eventi; finestra combinata di 14 giorni: almeno 159
+eventi fino al 31/12 senza fermarsi prima) — la logica del fix del
+27/12 era corretta in sé, ma l'esecuzione reale su GitHub Actions
+produceva risultati parziali o vuoti per le finestre richieste più
+tardi nella sequenza.
+
+**Sospetto più probabile** (non confermabile al 100% da qui, nessun
+accesso ai log reali di GitHub Actions): il fix del 27/12, in un
+periodo così denso, arrivava a generare fino a un centinaio di
+richieste HTTP consecutive verso turismofvg.it in pochi secondi ad
+ogni esecuzione (finestra combinata + 4 finestre giornaliere separate,
+fino a 20 pagine ciascuna) — un pattern già visto altrove in questo
+stesso progetto (Autobus) causare un trattamento diverso da parte di
+una fonte per richieste "a raffica" da un IP di datacenter (GitHub
+Actions), non riproducibile da una sessione interattiva con pause
+naturali fra una chiamata e l'altra.
+
+**Fix, in tre parti**:
+1. Le finestre dedicate di un solo giorno (oggi/domani/weekend)
+   vengono ora richieste SOLO come eccezione, quando la finestra
+   combinata di 14 giorni risulta davvero troncata dal proprio tetto
+   di sicurezza (nuovo valore di ritorno `troncato` da
+   `eventiFetchFinestra()`) — nel caso comune (quasi tutto l'anno) una
+   sola finestra combinata basta per tutto, esattamente come nel
+   codice originale pre-27/12, azzerando le richieste aggiuntive.
+2. Una piccola pausa (`EVENTI_PAUSA_MS`, 200ms) fra una pagina e
+   l'altra, e fra un giorno e l'altro nel fallback, per un pattern di
+   richieste meno "a raffica".
+3. Prima di considerare "finiti" i risultati di una pagina (segnale:
+   schede trovate ma zero valide), una ri-conferma: si ri-scarica una
+   volta la stessa pagina dopo una pausa più lunga, e solo se anche la
+   ri-conferma risulta vuota ci si ferma — una singola risposta
+   degradata non basta più a troncare prematuramente un giorno che in
+   realtà aveva ancora eventi veri più avanti. Stessa idea (secondo
+   tentativo) per un'intera finestra di un giorno che fallisce con un
+   errore di rete.
+
+**Verificato interamente dal vivo contro turismofvg.it reale**,
+replicando esattamente la nuova logica di produzione: oggi (43),
+domani (52), sabato 02/01 (43), domenica 03/01 (57) — tutti completi e
+non troncati. **Non verificabile da qui**: se la causa reale del bug
+fosse davvero il volume/ritmo delle richieste lato GitHub Actions
+(solo ipotesi, per quanto coerente con ogni indizio raccolto) — se il
+problema dovesse ripresentarsi anche con questo fix, i log della
+prossima esecuzione GitHub Actions sono il primo posto da controllare.
+
 
 ## Idee future (annotate, non richieste esplicitamente per l'implementazione)
 

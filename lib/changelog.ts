@@ -21,6 +21,13 @@ export type VoceChangelog = {
 
 export const CHANGELOG: VoceChangelog[] = [
   {
+    data: "28/12/2026",
+    titolo: "Risolto definitivamente: \"Weekend\" e \"Prossimi 14 giorni\" nella pagina Eventi",
+    dettagli: [
+      "Dopo il fix del giorno precedente, questi due filtri potevano ancora restare vuoti durante i periodi con moltissimi eventi: ora funzionano in modo più affidabile anche in quei casi.",
+    ],
+  },
+  {
     data: "27/12/2026",
     titolo: "Risolto: nella pagina Eventi comparivano solo gli eventi di oggi",
     dettagli: [

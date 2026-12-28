@@ -1965,11 +1965,68 @@ async function ingestCarburanti() {
 // solo) — accettabile per una vista "panoramica di cosa c'è in
 // arrivo", non più per "cosa c'è oggi/domani", che ora è sempre
 // affidabile indipendentemente da quanto è denso un singolo giorno.
+//
+// **Bug #2, stesso giorno dopo il deploy del fix sopra (28/12/2026)**:
+// l'utente ha segnalato che "oggi"/"domani" funzionavano ma
+// "weekend"/"prossimi" no. Verificato dal vivo (stesso browser
+// collegato al computer dell'utente) che gli eventi richiesti
+// esistevano davvero sul sito e che una richiesta manuale, pagina per
+// pagina con una pausa naturale fra una chiamata e l'altra, li trovava
+// senza problemi — ma lo snapshot reale (controllato leggendo
+// direttamente cosa mostra /eventi in produzione) si fermava molto
+// prima del previsto. Sospetto più probabile (nessuna conferma diretta
+// possibile, i log di GitHub Actions non sono leggibili da qui): il
+// fix sopra, chiamando FINO A 5 finestre separate (prossimi + 4
+// giorni) in sequenza ravvicinata fino a 20 pagine ciascuna, poteva
+// generare fino a un centinaio di richieste HTTP consecutive verso
+// turismofvg.it in pochi secondi ad ogni esecuzione — un pattern già
+// visto altrove in questo stesso progetto (Autobus) causare un
+// trattamento diverso da parte della fonte per richieste "a raffica"
+// da un IP di datacenter (GitHub Actions), non riproducibile da una
+// sessione interattiva con pause naturali fra una chiamata e l'altra.
+//
+// Fix #2, più prudente, in tre parti:
+// 1) le finestre dedicate di un solo giorno (oggi/domani/weekend)
+//    vengono ora richieste SOLO come eccezione, quando la finestra
+//    combinata di 14 giorni risulta troncata dal proprio tetto di
+//    sicurezza (`troncato: true`, vedi `eventiFetchFinestra()`) — nel
+//    caso comune (quasi tutto l'anno, nessun giorno eccezionalmente
+//    denso) una SOLA finestra combinata basta per tutto, esattamente
+//    come nel codice originale pre-27/12, azzerando le richieste
+//    aggiuntive. Solo nel raro caso di un giorno davvero fuori scala
+//    (le feste di fine anno) scattano le finestre dedicate di riserva;
+// 2) una piccola pausa fra una pagina e l'altra, e fra un giorno e
+//    l'altro nel fallback (`EVENTI_PAUSA_MS`), per restare un pattern
+//    di richieste "umano" invece di una raffica stretta;
+// 3) prima di considerare "finiti" i risultati di una pagina/giorno
+//    (il segnale "card trovate ma zero valide", vedi sopra), una
+//    ri-conferma: si ri-scarica una volta la stessa pagina dopo una
+//    pausa più lunga, e solo se anche la ri-conferma risulta vuota ci
+//    si ferma davvero — una singola risposta degradata non basta più
+//    a troncare prematuramente un giorno che in realtà aveva ancora
+//    eventi veri più avanti. Stessa idea per un'intera finestra di un
+//    giorno che fallisce con un errore di rete: un secondo tentativo,
+//    non solo una pagina singola.
+//
+// Verificato dal vivo (28/12/2026, stesso metodo del fix #1: richieste
+// dirette a turismofvg.it replicando esattamente la logica di
+// produzione) che oggi/domani/weekend (sabato 02/01, domenica 03/01)
+// restituiscono tutti risultati corretti e non troncati con questa
+// logica. Resta comunque un'ipotesi non confermabile al 100% da qui
+// (nessun accesso ai log reali di GitHub Actions) che la causa del bug
+// #2 fosse davvero il volume/ritmo delle richieste lato produzione —
+// se il problema dovesse ripresentarsi, è il primo indizio da
+// ricontrollare nei log della prossima esecuzione.
 // ---------------------------------------------------------------------
 
 const EVENTI_BASE_URL = "https://www.turismofvg.it/eventi";
 const EVENTI_FINESTRA_GIORNI = 14; // oggi + 13 giorni successivi
 const EVENTI_MAX_PAGINE_DEFAULT = 20; // ~160 card, tetto di sicurezza per chiamata
+const EVENTI_PAUSA_MS = 200; // pausa fra una pagina e la successiva, vedi commento sopra (bug #2)
+
+function eventiSleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 const EVENTI_MESI_ABBR_IT = ["GEN", "FEB", "MAR", "APR", "MAG", "GIU", "LUG", "AGO", "SET", "OTT", "NOV", "DIC"];
 
@@ -2043,21 +2100,37 @@ function eventiEstraiCard($, el) {
   return { titolo, luogo, giorno, mese, orario, categoria, immagine, link };
 }
 
+// Ritorna `{ card, troncato }`: `troncato` è true SOLO quando il ciclo
+// è uscito per aver esaurito `maxPagine` senza che il sito stesso
+// abbia segnalato la fine naturale dei risultati (pagina vuota, nessuna
+// card valida, bottone "carica altri" assente) — cioè quando non
+// possiamo essere certi di aver visto tutto. Usato da `ingestEventi()`
+// per decidere se la finestra combinata di 14 giorni basta da sola
+// (caso comune) o se serve il fallback con le finestre dedicate di un
+// solo giorno (solo nel raro caso di un periodo eccezionalmente denso
+// — vedi commento esteso sopra le costanti, bug #2 del 28/12/2026).
 async function eventiFetchFinestra(startIso, endIso, maxPagine = EVENTI_MAX_PAGINE_DEFAULT) {
   const card = [];
+  let troncato = true;
   for (let pagina = 0; pagina < maxPagine; pagina++) {
+    if (pagina > 0) await eventiSleep(EVENTI_PAUSA_MS); // pattern di richieste meno "a raffica" — vedi bug #2
+
     const url = `${EVENTI_BASE_URL}?hidehighlights=true&start=${startIso}&end=${endIso}&page=${pagina}`;
     const res = await fetchConRetry(url, {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; FVGMonitorBot/1.0)" },
     });
     if (!res.ok) {
       if (pagina === 0) throw new Error(`HTTP ${res.status}`);
-      break; // pagina successiva non disponibile: fine paginazione, teniamo quanto raccolto finora
+      troncato = false; // pagina successiva non disponibile: fine paginazione, teniamo quanto raccolto finora
+      break;
     }
 
     const $ = cheerio.load(await res.text());
     const trovate = $("a.c-eventsResults__item").toArray();
-    if (trovate.length === 0) break;
+    if (trovate.length === 0) {
+      troncato = false;
+      break;
+    }
 
     let aggiunteValide = 0;
     for (const el of trovate) {
@@ -2080,11 +2153,48 @@ async function eventiFetchFinestra(startIso, endIso, maxPagine = EVENTI_MAX_PAGI
     // "carica altri" (che resta presente anche su quelle pagine) — ci
     // fermiamo qui invece di scaricare inutilmente fino al tetto
     // massimo ad ogni esecuzione.
-    if (aggiunteValide === 0) break;
+    //
+    // Prima di fidarci però, ri-scarichiamo UNA volta la stessa pagina
+    // (28/12/2026, bug #2): una pagina con card ma zero valide potrebbe
+    // anche essere una risposta momentaneamente degradata (non per
+    // forza la vera fine dei risultati) — una singola ri-conferma dopo
+    // una pausa evita di troncare un giorno che in realtà aveva ancora
+    // eventi veri più avanti.
+    let bottoneCaricaAltriPresente = $("a.js-loadmorebox__button").length > 0;
+    if (aggiunteValide === 0) {
+      await eventiSleep(EVENTI_PAUSA_MS * 5);
+      const resConferma = await fetchConRetry(url, {
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; FVGMonitorBot/1.0)" },
+      });
+      let aggiunteValideConferma = 0;
+      let $conferma = null;
+      if (resConferma.ok) {
+        $conferma = cheerio.load(await resConferma.text());
+        for (const el of $conferma("a.c-eventsResults__item").toArray()) {
+          if (eventiEstraiCard($conferma, el)) aggiunteValideConferma++;
+        }
+      }
+      if (aggiunteValideConferma === 0) {
+        troncato = false;
+        break;
+      }
+      // La ri-conferma ha trovato card valide: la prima risposta era
+      // degradata, riprendiamo normalmente da questa pagina (le card
+      // valide della ri-conferma vanno aggiunte, quelle della prima
+      // risposta erano comunque zero).
+      for (const el of $conferma("a.c-eventsResults__item").toArray()) {
+        const c = eventiEstraiCard($conferma, el);
+        if (c) card.push(c);
+      }
+      bottoneCaricaAltriPresente = $conferma("a.js-loadmorebox__button").length > 0;
+    }
 
-    if ($("a.js-loadmorebox__button").length === 0) break; // ultima pagina
+    if (!bottoneCaricaAltriPresente) {
+      troncato = false; // ultima pagina
+      break;
+    }
   }
-  return card;
+  return { card, troncato };
 }
 
 // Risolve una lista di card grezze (giorno/mese testuali) in eventi con
@@ -2125,11 +2235,8 @@ async function ingestEventi() {
   const { sabato: sabatoIso, domenica: domenicaIso } = eventiProssimoWeekend(oggiIso);
   const finestraLookup = new Map(finestra.map((f) => [`${f.giorno}|${f.mese}`, f.iso]));
 
-  // "Prossimi 14 giorni": un'unica finestra combinata, come sempre —
-  // può non includere per intero un giorno eccezionalmente denso (vedi
-  // commento esteso sopra le costanti), accettabile per questa vista
-  // d'insieme.
-  const cardFinestra = await eventiFetchFinestra(oggiIso, ultimaIso);
+  // "Prossimi 14 giorni": un'unica finestra combinata, come sempre.
+  const { card: cardFinestra, troncato } = await eventiFetchFinestra(oggiIso, ultimaIso);
   if (cardFinestra.length === 0) {
     console.warn(
       "Eventi: nessuna card estratta — la struttura HTML potrebbe essere cambiata, oppure il filtro start/end non funziona come atteso"
@@ -2140,26 +2247,52 @@ async function ingestEventi() {
     a.dataIso < b.dataIso ? -1 : a.dataIso > b.dataIso ? 1 : 0
   );
 
-  // "Oggi"/"domani"/"weekend": finestre dedicate di un solo giorno
-  // ciascuna (27/12/2026, fix del bug segnalato dall'utente — vedi
-  // commento esteso sopra le costanti). Ogni giorno richiesto una sola
-  // volta anche se compare in più categorie (es. se oggi è domenica,
-  // "weekend" coincide con "oggi" — niente richiesta doppia).
-  const giorniRichiesti = [...new Set([oggiIso, domaniIso, sabatoIso, domenicaIso].filter(Boolean))];
-  const perGiorno = new Map(); // dataIso -> Evento[]
-  for (const giornoIso of giorniRichiesti) {
-    try {
-      const cardGiorno = await eventiFetchFinestra(giornoIso, giornoIso);
-      perGiorno.set(giornoIso, eventiRisolviCard(cardGiorno, finestraLookup, giornoIso));
-    } catch (err) {
-      console.warn(`Eventi: finestra del giorno ${giornoIso} non disponibile (${err.message}) — resta vuota`);
-      perGiorno.set(giornoIso, []);
+  // "Oggi"/"domani"/"weekend": nel caso comune (nessun giorno
+  // eccezionalmente denso, la finestra combinata sopra NON è
+  // troncata) derivati per semplice filtro da `prossimi`, che in quel
+  // caso è già completo — zero richieste aggiuntive. Solo se la
+  // finestra combinata risulta troncata dal proprio tetto di
+  // sicurezza (periodo eccezionalmente denso: non possiamo sapere se
+  // un giorno specifico è già completo o no) si ricorre alle finestre
+  // dedicate di un solo giorno, come fallback mirato (fix del
+  // 27/12/2026, reso più prudente il 28/12/2026 — vedi commento esteso
+  // sopra le costanti, bug #2).
+  let oggi;
+  let domani;
+  let weekend;
+  if (!troncato) {
+    const perData = (iso) => prossimi.filter((e) => e.dataIso === iso);
+    oggi = perData(oggiIso);
+    domani = domaniIso ? perData(domaniIso) : [];
+    weekend = [...(sabatoIso ? perData(sabatoIso) : []), ...perData(domenicaIso)];
+  } else {
+    const giorniRichiesti = [...new Set([oggiIso, domaniIso, sabatoIso, domenicaIso].filter(Boolean))];
+    const perGiorno = new Map(); // dataIso -> Evento[]
+    for (const giornoIso of giorniRichiesti) {
+      if (perGiorno.size > 0) await eventiSleep(EVENTI_PAUSA_MS); // pausa anche fra un giorno e l'altro, non solo fra pagine
+      let cardGiorno = null;
+      // Un secondo tentativo (con pausa più lunga) se il primo fallisce
+      // con un errore di rete/HTTP — possibile esito di una richiesta
+      // momentaneamente penalizzata insieme a tutte le altre di questa
+      // stessa esecuzione (vedi bug #2 sopra le costanti), non
+      // necessariamente un'assenza reale di eventi per quel giorno.
+      for (let tentativo = 0; tentativo < 2 && cardGiorno === null; tentativo++) {
+        try {
+          if (tentativo > 0) await eventiSleep(EVENTI_PAUSA_MS * 10);
+          const { card } = await eventiFetchFinestra(giornoIso, giornoIso);
+          cardGiorno = card;
+        } catch (err) {
+          if (tentativo === 1) {
+            console.warn(`Eventi: finestra del giorno ${giornoIso} non disponibile (${err.message}) — resta vuota`);
+          }
+        }
+      }
+      perGiorno.set(giornoIso, cardGiorno ? eventiRisolviCard(cardGiorno, finestraLookup, giornoIso) : []);
     }
+    oggi = perGiorno.get(oggiIso) ?? [];
+    domani = domaniIso ? perGiorno.get(domaniIso) ?? [] : [];
+    weekend = [...(sabatoIso ? perGiorno.get(sabatoIso) ?? [] : []), ...(perGiorno.get(domenicaIso) ?? [])];
   }
-
-  const oggi = perGiorno.get(oggiIso) ?? [];
-  const domani = domaniIso ? perGiorno.get(domaniIso) ?? [] : [];
-  const weekend = [...(sabatoIso ? perGiorno.get(sabatoIso) ?? [] : []), ...(perGiorno.get(domenicaIso) ?? [])];
 
   await upsertSnapshot("eventi:turismofvg", "eventi", null, {
     oggi,
