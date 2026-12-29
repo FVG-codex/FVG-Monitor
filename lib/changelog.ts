@@ -21,6 +21,13 @@ export type VoceChangelog = {
 
 export const CHANGELOG: VoceChangelog[] = [
   {
+    data: "29/12/2026",
+    titolo: "Trovata e risolta la vera causa: \"Weekend\" e \"Prossimi 14 giorni\" vuoti nella pagina Eventi",
+    dettagli: [
+      "I due fix precedenti avevano corretto il file sbagliato: la pagina Eventi in produzione viene aggiornata da un percorso diverso (necessario perché la fonte blocca le richieste da dove girava prima), rimasto con la versione precedente del problema. Corretto anche lì: ora questi due filtri mostrano gli eventi giusti anche durante i periodi più densi.",
+    ],
+  },
+  {
     data: "28/12/2026",
     titolo: "Risolto definitivamente: \"Weekend\" e \"Prossimi 14 giorni\" nella pagina Eventi",
     dettagli: [

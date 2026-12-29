@@ -156,7 +156,36 @@ type EsitoSottoFonte = { id: string; ok: boolean; dettaglio: string };
 const EVENTI_BASE_URL = "https://www.turismofvg.it/eventi";
 const EVENTI_FINESTRA_GIORNI = 14; // oggi + 13 giorni successivi
 const EVENTI_MAX_PAGINE_PER_FINESTRA = 6; // ridotto da 12 (vedi nota tetti in testa al file)
+// Tetto più ampio per le finestre dedicate di un solo giorno (vedi
+// `ingestEventi()` sotto) — qui non competiamo per lo stesso budget di
+// pagine degli altri 13 giorni, quindi possiamo permettercene qualcuna
+// in più pur restando ben dentro il budget di 60s condiviso con le
+// altre 12 sotto-fonti (che girano in parallelo, non in coda).
+const EVENTI_MAX_PAGINE_GIORNO_SINGOLO = 12;
 const EVENTI_MESI_ABBR_IT = ["GEN", "FEB", "MAR", "APR", "MAG", "GIU", "LUG", "AGO", "SET", "OTT", "NOV", "DIC"];
+
+// **Bug reale (29/12/2026)**: l'utente ha segnalato che "weekend" e
+// "prossimi 14 giorni" restavano vuoti/troncati su /eventi, pur
+// funzionando "oggi"/"domani". Due round di fix su scripts/ingest-light.mjs
+// (27-28/12/2026, vedi i commenti estesi lì) non avevano risolto nulla
+// — perché quel file non è più la fonte reale per Eventi in produzione
+// da quando esiste QUESTA route (17/12/2026, vedi il commento in testa
+// al file): turismofvg.it è bloccato per le richieste da GitHub Actions
+// (IP datacenter), quindi `ingestEventi()` in scripts/ingest-light.mjs
+// fallisce silenziosamente ad ogni esecuzione, e i dati realmente
+// pubblicati vengono sempre da questa route Vercel — che aveva ancora
+// la VECCHIA logica (oggi/domani/weekend derivati filtrando un'unica
+// finestra combinata, già soggetta allo stesso bug originale del
+// 27/12: un solo giorno molto denso (qui basta anche meno, visto il
+// tetto di sole 6 pagine) satura la finestra condivisa prima che
+// compaiano i giorni successivi). Stesso fix concettuale già applicato
+// e verificato dal vivo in scripts/ingest-light.mjs, riportato qui
+// (senza la parte di pause/ri-conferma pensata per un sospetto blocco
+// IP su GitHub Actions — qui gira da Vercel, non diagnosticato come
+// bloccato, quindi non necessaria): la finestra combinata resta
+// com'era per "prossimi", ma "oggi"/"domani"/"weekend" vengono
+// ricalcolati con finestre dedicate di un solo giorno quando quella
+// combinata risulta troncata dal proprio tetto di sicurezza.
 
 function oggiEuropeRome(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date());
@@ -224,46 +253,73 @@ function eventiEstraiCard($: cheerio.CheerioAPI, el: any) {
   return { titolo, luogo, giorno, mese, orario, categoria, immagine, link };
 }
 
-async function eventiFetchFinestra(startIso: string, endIso: string) {
+// Ritorna anche `troncato`: true SOLO se il ciclo è uscito per aver
+// esaurito `maxPagine` senza un segnale di fine naturale (pagina
+// vuota, bottone "carica altri" assente) — cioè quando non possiamo
+// essere certi di aver visto tutti gli eventi della finestra. Usato da
+// `ingestEventi()` per decidere se la finestra combinata di 14 giorni
+// basta da sola (caso comune) o se serve il fallback con le finestre
+// dedicate di un solo giorno (giorno eccezionalmente denso).
+async function eventiFetchFinestra(startIso: string, endIso: string, maxPagine = EVENTI_MAX_PAGINE_PER_FINESTRA) {
   const card: ReturnType<typeof eventiEstraiCard>[] = [];
-  for (let pagina = 0; pagina < EVENTI_MAX_PAGINE_PER_FINESTRA; pagina++) {
+  let troncato = true;
+  for (let pagina = 0; pagina < maxPagine; pagina++) {
     const url = `${EVENTI_BASE_URL}?hidehighlights=true&start=${startIso}&end=${endIso}&page=${pagina}`;
     const res = await fetchConRetry(url, { headers: { "User-Agent": USER_AGENT } });
     if (!res.ok) {
       if (pagina === 0) throw new Error(`HTTP ${res.status}`);
+      troncato = false;
       break;
     }
 
     const $ = cheerio.load(await res.text());
     const trovate = $("a.c-eventsResults__item").toArray();
-    if (trovate.length === 0) break;
-
-    for (const el of trovate) {
-      const c = eventiEstraiCard($, el);
-      if (c) card.push(c);
+    if (trovate.length === 0) {
+      troncato = false;
+      break;
     }
 
-    if ($("a.js-loadmorebox__button").length === 0) break;
+    let aggiunteValide = 0;
+    for (const el of trovate) {
+      const c = eventiEstraiCard($, el);
+      if (c) {
+        card.push(c);
+        aggiunteValide++;
+      }
+    }
+
+    // Stesso segnale già scoperto dal vivo in scripts/ingest-light.mjs
+    // (27/12/2026): oltre l'ultimo evento reale, il sito continua a
+    // restituire pagine non vuote con "carica altri" presente ma piene
+    // di schede senza struttura data valida — una pagina con card
+    // trovate ma zero valide è il segnale pratico di "fine dei
+    // risultati veri".
+    if (aggiunteValide === 0) {
+      troncato = false;
+      break;
+    }
+
+    if ($("a.js-loadmorebox__button").length === 0) {
+      troncato = false;
+      break;
+    }
   }
-  return card.filter((c): c is NonNullable<typeof c> => c !== null);
+  return { card: card.filter((c): c is NonNullable<typeof c> => c !== null), troncato };
 }
 
-async function ingestEventi(supabase: SupabaseClient): Promise<EsitoSottoFonte> {
-  const id = "eventi:turismofvg";
-  const oggiIso = oggiEuropeRome();
-  const finestra = eventiCostruisciFinestra(oggiIso);
-  const ultimaIso = finestra[finestra.length - 1].iso;
-
-  const card = await eventiFetchFinestra(oggiIso, ultimaIso);
-  if (card.length === 0) {
-    throw new Error("nessuna card estratta — struttura HTML cambiata o filtro start/end non funzionante");
-  }
-
-  const finestraLookup = new Map(finestra.map((f) => [`${f.giorno}|${f.mese}`, f.iso]));
-  const eventiConData: (ReturnType<typeof eventiEstraiCard> & { dataIso: string })[] = [];
+// Risolve una lista di card grezze (giorno/mese testuali) in eventi con
+// `dataIso` nota, scartando (senza data indovinata) quelle il cui
+// giorno/mese non corrisponde a nessuna data attesa, e deduplicando per
+// link+data. Usata sia per la finestra combinata sia per ciascuna
+// finestra di un solo giorno.
+function eventiRisolviCard(
+  cardGrezze: ReturnType<typeof eventiEstraiCard>[],
+  finestraLookup: Map<string, string>
+): { risolte: (ReturnType<typeof eventiEstraiCard> & { dataIso: string })[]; scartate: number } {
+  const risolte: (ReturnType<typeof eventiEstraiCard> & { dataIso: string })[] = [];
   const visti = new Set<string>();
   let scartate = 0;
-  for (const c of card) {
+  for (const c of cardGrezze) {
     const dataIso = finestraLookup.get(`${c!.giorno}|${c!.mese}`);
     if (!dataIso) {
       scartate++;
@@ -272,17 +328,57 @@ async function ingestEventi(supabase: SupabaseClient): Promise<EsitoSottoFonte> 
     const chiave = `${c!.link}|${dataIso}`;
     if (visti.has(chiave)) continue;
     visti.add(chiave);
-    eventiConData.push({ ...(c as NonNullable<typeof c>), dataIso });
+    risolte.push({ ...(c as NonNullable<typeof c>), dataIso });
   }
+  return { risolte, scartate };
+}
 
-  eventiConData.sort((a, b) => (a.dataIso < b.dataIso ? -1 : a.dataIso > b.dataIso ? 1 : 0));
-
+async function ingestEventi(supabase: SupabaseClient): Promise<EsitoSottoFonte> {
+  const id = "eventi:turismofvg";
+  const oggiIso = oggiEuropeRome();
+  const finestra = eventiCostruisciFinestra(oggiIso);
+  const ultimaIso = finestra[finestra.length - 1].iso;
   const domaniIso = finestra[1]?.iso ?? null;
   const { sabato: sabatoIso, domenica: domenicaIso } = eventiProssimoWeekend(oggiIso);
+  const finestraLookup = new Map(finestra.map((f) => [`${f.giorno}|${f.mese}`, f.iso]));
 
-  const oggi = eventiConData.filter((e) => e.dataIso === oggiIso);
-  const domani = domaniIso ? eventiConData.filter((e) => e.dataIso === domaniIso) : [];
-  const weekend = eventiConData.filter((e) => e.dataIso === sabatoIso || e.dataIso === domenicaIso);
+  const { card, troncato } = await eventiFetchFinestra(oggiIso, ultimaIso);
+  if (card.length === 0) {
+    throw new Error("nessuna card estratta — struttura HTML cambiata o filtro start/end non funzionante");
+  }
+
+  const { risolte: eventiConData, scartate } = eventiRisolviCard(card, finestraLookup);
+  eventiConData.sort((a, b) => (a.dataIso < b.dataIso ? -1 : a.dataIso > b.dataIso ? 1 : 0));
+
+  // "Oggi"/"domani"/"weekend": nel caso comune (nessun giorno
+  // eccezionalmente denso, la finestra combinata sopra NON è troncata)
+  // derivati per semplice filtro da `eventiConData`, già completo in
+  // quel caso. Solo se la finestra combinata risulta troncata dal
+  // proprio tetto di sicurezza (bug reale del 29/12/2026, vedi
+  // commento esteso sopra le costanti) si ricorre a finestre dedicate
+  // di un solo giorno, come fallback mirato.
+  let oggi: typeof eventiConData;
+  let domani: typeof eventiConData;
+  let weekend: typeof eventiConData;
+  if (!troncato) {
+    oggi = eventiConData.filter((e) => e.dataIso === oggiIso);
+    domani = domaniIso ? eventiConData.filter((e) => e.dataIso === domaniIso) : [];
+    weekend = eventiConData.filter((e) => e.dataIso === sabatoIso || e.dataIso === domenicaIso);
+  } else {
+    const giorniRichiesti = [...new Set([oggiIso, domaniIso, sabatoIso, domenicaIso].filter((v): v is string => !!v))];
+    const perGiorno = new Map<string, typeof eventiConData>();
+    for (const giornoIso of giorniRichiesti) {
+      try {
+        const { card: cardGiorno } = await eventiFetchFinestra(giornoIso, giornoIso, EVENTI_MAX_PAGINE_GIORNO_SINGOLO);
+        perGiorno.set(giornoIso, eventiRisolviCard(cardGiorno, finestraLookup).risolte);
+      } catch {
+        perGiorno.set(giornoIso, []);
+      }
+    }
+    oggi = perGiorno.get(oggiIso) ?? [];
+    domani = domaniIso ? perGiorno.get(domaniIso) ?? [] : [];
+    weekend = [...(sabatoIso ? perGiorno.get(sabatoIso) ?? [] : []), ...(perGiorno.get(domenicaIso) ?? [])];
+  }
 
   await upsertSnapshot(supabase, id, "eventi", {
     oggi,
@@ -296,7 +392,7 @@ async function ingestEventi(supabase: SupabaseClient): Promise<EsitoSottoFonte> 
   return {
     id,
     ok: true,
-    dettaglio: `${eventiConData.length} eventi nella finestra ${oggiIso}→${ultimaIso}${scartate > 0 ? ` (${scartate} scartati)` : ""}`,
+    dettaglio: `${eventiConData.length} eventi nella finestra ${oggiIso}→${ultimaIso}${scartate > 0 ? ` (${scartate} scartati)` : ""}${troncato ? " (combinata troncata, usate finestre giornaliere dedicate)" : ""}`,
   };
 }
 

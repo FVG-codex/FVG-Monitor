@@ -6042,6 +6042,85 @@ fosse davvero il volume/ritmo delle richieste lato GitHub Actions
 problema dovesse ripresentarsi anche con questo fix, i log della
 prossima esecuzione GitHub Actions sono il primo posto da controllare.
 
+**Correzione importante, vedi sezione successiva**: l'ipotesi sul
+volume/ritmo delle richieste era superflua — il vero problema era che
+questi due fix avevano modificato il file sbagliato. Dettagli e fix
+reale nella sezione "Fix reale #3 — Eventi: la vera causa (il file
+sbagliato), 29/12/2026" qui sotto.
+
+
+## Fix reale #3 — Eventi: la vera causa (il file sbagliato) (29/12/2026)
+
+Segnalato di nuovo dall'utente: "controlla di nuovo gli eventi perché
+ancora non si vedono quelli del weekend" — nonostante il fix #2 sopra,
+verificato dal vivo e deployato.
+
+**Diagnosi, questa volta fino in fondo**: confermato di nuovo dal vivo
+che `/eventi` in produzione mostrava "weekend" vuoto e "prossimi"
+troncato a un solo giorno. Ma stavolta, prima di toccare ancora
+`scripts/ingest-light.mjs`, è stato controllato se quel file sia
+davvero ancora la fonte reale dei dati in produzione — e la risposta è
+NO: `app/api/cron/turismofvg/route.ts` (un Vercel Cron Job, creato il
+17/12/2026 — vedi il commento in testa a quel file) **gestisce già
+Eventi in parallelo**, con una propria copia TypeScript duplicata della
+stessa logica, proprio perché turismofvg.it era già risultato bloccato
+per le richieste da GitHub Actions (IP datacenter), confermato con un
+curl reale dall'utente il 17/12/2026 — stesso schema già noto per
+Acegas/Carburanti/Guardie mediche/Pronto soccorso. Verificato
+interrogando l'API pubblica di GitHub Actions (senza bisogno di
+accesso con credenziali, letture sola-lettura su un repository
+pubblico): le esecuzioni di `ingest-light.yml` risultano tutte
+"completed successfully", ma lo snapshot `eventi:turismofvg`
+(interrogato direttamente via REST Supabase con la chiave anon
+pubblica già distribuita al browser, per escludere qualunque cache
+lato Next.js) riporta un `aggiornato_al` che non coincide con NESSUNA
+di quelle esecuzioni — coincide invece esattamente con l'orario del
+Vercel Cron (06:00 UTC, `vercel.json`). Prova diretta che i due fix
+precedenti, per quanto corretti in sé e verificati dal vivo, stavano
+sistemando un percorso di codice che in produzione non scrive mai
+davvero (bloccato da sempre, silenziosamente, dal 17/12/2026 in poi) —
+mentre il percorso che scrive davvero (`app/api/cron/turismofvg/route.ts`)
+aveva ancora la vecchia logica originale (oggi/domani/weekend derivati
+filtrando un'unica finestra combinata, con un tetto di sole 6 pagine
+per stare dentro il budget di 60 secondi di Vercel) — stesso bug del
+27/12, mai corretto lì.
+
+**Fix reale**: stesso principio ibrido già applicato (e verificato) in
+`scripts/ingest-light.mjs`, riportato in
+`app/api/cron/turismofvg/route.ts`: `eventiFetchFinestra()` ritorna
+anche `troncato`; se la finestra combinata di 14 giorni NON risulta
+troncata (caso comune) oggi/domani/weekend restano derivati per
+semplice filtro, zero richieste aggiuntive; solo se risulta troncata
+scattano finestre dedicate di un solo giorno (nuovo tetto
+`EVENTI_MAX_PAGINE_GIORNO_SINGOLO = 12`, più ampio di quello della
+finestra combinata perché non in competizione con gli altri 13 giorni
+per lo stesso budget). Omessa deliberatamente la parte di
+pause/ri-conferma del fix #2 (pensata per un sospetto blocco IP su
+GitHub Actions): qui gira da Vercel, infrastruttura diversa, non
+diagnosticata come bloccata — avrebbe solo consumato inutilmente il
+budget di 60 secondi condiviso con le altre 12 sotto-fonti che girano
+in parallelo nella stessa funzione.
+
+**Verificato interamente dal vivo contro turismofvg.it reale**,
+replicando esattamente la nuova logica (tetto 6 per la combinata, 12
+per le finestre dedicate): combinata troncata a 47 eventi/un solo
+giorno (conferma diretta del bug), ma oggi (55), domani (44), sabato
+02/01 (44), domenica 03/01 (60) tutti completi e non troncati con le
+finestre dedicate. Verificato anche con `npx next build` completo
+(non solo `tsc --noEmit`) che la route compila e viene inclusa
+correttamente nel build. **Non verificabile da qui**: l'esecuzione
+reale del prossimo Vercel Cron (06:00 UTC) — da confermare dall'utente
+il giorno successivo al deploy.
+
+**Lezione per le prossime sessioni**: quando una fonte ha più di un
+punto di ingestione (GitHub Actions E Vercel Cron, come qui, o come per
+Acegas/Carburanti/Guardie mediche/Pronto soccorso), controllare SEMPRE
+quale dei due sta scrivendo davvero in produzione prima di correggere
+una logica duplicata — un modo rapido è confrontare l'orario esatto di
+`aggiornato_al` nello snapshot con gli orari delle esecuzioni GitHub
+Actions (API pubblica, nessuna credenziale necessaria) e con gli orari
+dei Vercel Cron in `vercel.json`.
+
 
 ## Idee future (annotate, non richieste esplicitamente per l'implementazione)
 
