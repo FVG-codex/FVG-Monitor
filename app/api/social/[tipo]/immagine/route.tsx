@@ -57,10 +57,12 @@ export async function GET(req: NextRequest, { params }: { params: { tipo: string
   // post a evento (es. terremoti): id dell'evento alla fonte
   const evento = req.nextUrl.searchParams.get("evento") || undefined;
   const formato = req.nextUrl.searchParams.get("formato") === "png" ? "png" : "jpg";
+  // carosello: quale card (es. una provincia), vedi ContenutoSocial.immagini
+  const card = req.nextUrl.searchParams.get("card") || undefined;
 
   try {
     const [dati, fonts] = await Promise.all([generatore.caricaDati({ demo, giorno, evento }), caricaFont(req.nextUrl.origin)]);
-    const immagine = new ImageResponse(generatore.card(dati, { giorno }), { width: LARGHEZZA, height: ALTEZZA, fonts });
+    const immagine = new ImageResponse(generatore.card(dati, { giorno, card }), { width: LARGHEZZA, height: ALTEZZA, fonts });
     const png = Buffer.from(await immagine.arrayBuffer());
 
     const corpo = formato === "png" ? png : await sharp(png).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
