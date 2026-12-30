@@ -6,10 +6,25 @@ import { supabase } from "@/lib/supabase";
 import { TemperaturaBadge } from "@/components/TemperaturaBadge";
 import { ZoneChip } from "@/components/ZoneChip";
 import { PROVINCE, PROVINCE_LIST, type ProvinciaSlug } from "@/lib/province";
+import { generaDescrizioneOggi, generaDescrizionePerZona, type EvoluzioneOraria, type Traduttore } from "@/lib/meteoDescrizione";
+
+type ZonaOsmer = {
+  nome: string | null;
+  cielo: string | null;
+  pioggia: string | null;
+  temporale: string | null;
+  nebbia?: string | null;
+  neve?: string | null;
+};
 
 type Scadenza = {
   giorno: string;
   data_validita: string;
+  /** Testo libero di OSMER — non più mostrato in pagina dal 30/12/2026
+   *  (richiesta esplicita dell'utente: descrizione generata da noi, non
+   *  copiata parola per parola da OSMER — vedi generaDescrizione*() in
+   *  lib/meteoDescrizione.ts). Resta nel tipo/nello snapshot per
+   *  compatibilità e per un'eventuale fonte di ripiego. */
   regione_testo: string | null;
   /** true solo per "OGGI" quando il bollettino della mattina è stato
    *  rivisto nel corso della giornata (testo con prefisso "AGGIORNAMENTO:"
@@ -19,16 +34,50 @@ type Scadenza = {
     ProvinciaSlug,
     { cielo: string | null; pioggia: string | null; temporale: string | null; tmin: string | null; tmax: string | null }
   >;
+  /** Zone OSMER A1–A9, assenti per "OGGI" (vedi `evoluzione` sotto). */
+  per_zona?: Record<string, ZonaOsmer>;
+  /** Solo per "OGGI" (aggiunto il 29/12/2026): le 3 fasce orarie
+   *  dell'"evoluzione diurna" di meteo.fvg.it (4/12/20), unico dato
+   *  strutturato disponibile per oggi — vedi fetchMeteoOggi() in
+   *  scripts/ingest-light.mjs. */
+  evoluzione?: EvoluzioneOraria[];
 };
 
 type MeteoData = {
   bollettino_emesso: string;
+  /** Testo libero di OSMER — non più mostrato (vedi `Scadenza.regione_testo` sopra); usiamo `generaSintesiRegionale()` sotto. */
   situazione_generale: string;
   tendenza: string;
   scadenze: Scadenza[];
   osservazioni_data: string | null;
   ieri: Record<string, { tmin: string | null; tmax: string | null }>;
 };
+
+/**
+ * Sintesi regionale generata da noi, al posto del paragrafo libero
+ * `situazione_generale` di OSMER mostrato finora in cima al pannello
+ * (30/12/2026, su richiesta esplicita dell'utente). Usa la prima
+ * scadenza con dati strutturati utilizzabili: "OGGI" (le 3 fasce orarie
+ * dell'evoluzione diurna, se presenti — più vicine nel tempo) oppure, a
+ * seguire, "DOMANI" (le 9 zone OSMER A1–A9, sempre presenti quando il
+ * bollettino XML è disponibile). Non è la stessa sintesi multi-giorno di
+ * OSMER (che ragiona sull'intero bollettino), ma una descrizione onesta
+ * e originale delle condizioni più vicine nel tempo di cui disponiamo —
+ * mai testo copiato o inventato.
+ */
+function generaSintesiRegionale(dati: MeteoData, t: Traduttore): string | null {
+  const oggi = dati.scadenze.find((s) => s.giorno === "OGGI");
+  if (oggi?.evoluzione && oggi.evoluzione.length > 0) {
+    const testo = generaDescrizioneOggi(t, oggi.evoluzione, Object.values(oggi.per_citta));
+    if (testo) return testo;
+  }
+  const domani = dati.scadenze.find((s) => s.giorno === "DOMANI");
+  if (domani?.per_zona && Object.keys(domani.per_zona).length > 0) {
+    const testo = generaDescrizionePerZona(t, Object.values(domani.per_zona), Object.values(domani.per_citta));
+    if (testo) return testo;
+  }
+  return null;
+}
 
 /**
  * Emoji rappresentativa della copertura del cielo, a partire dal testo
@@ -161,14 +210,16 @@ export function MeteoOverview() {
 
   const domani = dati.scadenze.find((s) => s.giorno === "DOMANI");
   const oggi = dati.scadenze.find((s) => s.giorno === "OGGI");
+  const sintesi = generaSintesiRegionale(dati, t);
+  const descrizioneOggi = oggi?.evoluzione?.length ? generaDescrizioneOggi(t, oggi.evoluzione, Object.values(oggi.per_citta)) : null;
 
   return (
     <div>
-      <p className="font-serif italic text-ink-dim text-sm mb-4">{dati.situazione_generale}</p>
-      {oggi?.aggiornamento && oggi.regione_testo && (
+      {sintesi && <p className="font-serif italic text-ink-dim text-sm mb-4">{sintesi}</p>}
+      {oggi?.aggiornamento && descrizioneOggi && (
         <p className="text-sm text-ink-dim bg-panel-alt rounded px-2.5 py-2 mb-4">
           <span className="font-cond font-semibold text-cool-ink">🔄 {t("aggiornamentoOggiLabel")}</span>
-          {oggi.regione_testo.replace(/^aggiornamento\s*:\s*/i, "")}
+          {descrizioneOggi}
         </p>
       )}
       {domani && (
@@ -282,10 +333,11 @@ export function MeteoDettaglio({ provincia }: { provincia: ProvinciaSlug }) {
 
   const nomeCitta = PROVINCE[provincia].nome;
   const ieri = dati.ieri[nomeCitta.toUpperCase()];
+  const sintesi = generaSintesiRegionale(dati, t);
 
   return (
     <div>
-      <p className="font-serif italic text-ink-dim text-sm mb-4">{dati.situazione_generale}</p>
+      {sintesi && <p className="font-serif italic text-ink-dim text-sm mb-4">{sintesi}</p>}
 
       <div className="space-y-4">
         {dati.scadenze.map((s) => {
@@ -294,6 +346,14 @@ export function MeteoDettaglio({ provincia }: { provincia: ProvinciaSlug }) {
           const etichetta = t(`giorno.${s.giorno}`);
           const chiaveCieloGiorno = chiaveCielo(c.cielo);
           const testoCielo = chiaveCieloGiorno ? t(chiaveCieloGiorno) : c.cielo;
+          const descrizioneGiorno =
+            s.giorno === "OGGI"
+              ? s.evoluzione?.length
+                ? generaDescrizioneOggi(t, s.evoluzione, Object.values(s.per_citta))
+                : null
+              : s.per_zona && Object.keys(s.per_zona).length > 0
+                ? generaDescrizionePerZona(t, Object.values(s.per_zona), Object.values(s.per_citta))
+                : null;
           return (
             <div key={s.giorno} className="border-t border-line pt-3">
               <div className="font-cond font-semibold text-xs uppercase tracking-wide text-ink-faint mb-1.5 flex items-center gap-2">
@@ -318,7 +378,7 @@ export function MeteoDettaglio({ provincia }: { provincia: ProvinciaSlug }) {
                   )}
                 </div>
               )}
-              {s.regione_testo && <div className="text-sm text-ink-dim mt-1">{s.regione_testo}</div>}
+              {descrizioneGiorno && <div className="text-sm text-ink-dim mt-1">{descrizioneGiorno}</div>}
             </div>
           );
         })}

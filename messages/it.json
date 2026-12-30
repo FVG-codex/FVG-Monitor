@@ -282,6 +282,33 @@
       "variabile": "variabile",
       "nuvoloso": "nuvoloso"
     },
+    "generata": {
+      "cielo": "Cielo {cielo} su gran parte della regione.",
+      "fenomeno": {
+        "rovesci": {
+          "diffuso": "Rovesci diffusi su gran parte della regione.",
+          "locale": "Possibili rovesci in alcune zone."
+        },
+        "pioggia": {
+          "diffuso": "Pioggia diffusa su gran parte della regione.",
+          "locale": "Possibile pioggia in alcune zone."
+        },
+        "temporale": {
+          "diffuso": "Temporali diffusi su gran parte della regione.",
+          "locale": "Possibili temporali in alcune zone."
+        },
+        "neve": {
+          "diffuso": "Neve diffusa su gran parte della regione.",
+          "locale": "Possibile neve in alcune zone."
+        },
+        "nebbia": {
+          "diffuso": "Nebbia diffusa su gran parte della regione.",
+          "locale": "Possibile nebbia in alcune zone."
+        }
+      },
+      "temperatura": "Temperature previste tra {min} e {max} gradi.",
+      "temperaturaSingola": "Temperatura prevista intorno a {val} gradi."
+    },
     "ieri": "Ieri",
     "bollettinoEmesso": "Bollettino emesso il {data} — fonte:"
   },

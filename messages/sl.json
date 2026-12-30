@@ -282,6 +282,33 @@
       "variabile": "spremenljivo oblačno",
       "nuvoloso": "oblačno"
     },
+    "generata": {
+      "cielo": "{cielo} na večjem delu regije.",
+      "fenomeno": {
+        "rovesci": {
+          "diffuso": "Nalivi na večjem delu regije.",
+          "locale": "Ponekod nalivi."
+        },
+        "pioggia": {
+          "diffuso": "Dež na večjem delu regije.",
+          "locale": "Ponekod dež."
+        },
+        "temporale": {
+          "diffuso": "Nevihte na večjem delu regije.",
+          "locale": "Ponekod nevihte."
+        },
+        "neve": {
+          "diffuso": "Sneg na večjem delu regije.",
+          "locale": "Ponekod sneg."
+        },
+        "nebbia": {
+          "diffuso": "Megla na večjem delu regije.",
+          "locale": "Ponekod megla."
+        }
+      },
+      "temperatura": "Pričakovane temperature med {min} in {max} stopinjami.",
+      "temperaturaSingola": "Pričakovana temperatura okoli {val} stopinj."
+    },
     "ieri": "Včeraj",
     "bollettinoEmesso": "Bilten izdan {data} — vir:"
   },

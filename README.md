@@ -6122,6 +6122,84 @@ Actions (API pubblica, nessuna credenziale necessaria) e con gli orari
 dei Vercel Cron in `vercel.json`.
 
 
+## Descrizione meteo generata da noi, non copiata da OSMER (30/12/2026)
+
+Richiesta esplicita dell'utente: "mi piacerebbe che la descrizione meteo
+del sito non sia esattamente quella di osmer, come possiamo fare?".
+Scelta fra 3 opzioni proposte (generare testo originale dai dati /
+riscriverlo con un modello IA in ingestione / tenere il testo OSMER ma
+con attribuzione esplicita): **opzione 1, testo generato da noi dai
+dati**.
+
+**Cosa veniva mostrato prima**: il bollettino OSMER contiene, oltre ai
+dati strutturati già usati per le icone (`CIELO_DESCRIZIONE`,
+`PIOGGIA_DESCRIZIONE`, `TEMPORALE_DESCRIZIONE`, ecc. per zona/città),
+anche due campi di testo libero — `situazione_generale` (sintesi
+dell'intero bollettino) e `regione_testo` per scadenza (oggi/domani/
+dopodomani) — scritti per intero da OSMER e finora mostrati parola per
+parola in `components/MeteoPanel.tsx` (paragrafo in corsivo in cima al
+pannello + paragrafo sotto ogni scadenza nella vista per provincia).
+
+**Cosa è cambiato**: questi due campi non vengono più mostrati. Al loro
+posto, una frase composta da noi (in italiano e nelle altre 4 lingue del
+sito) a partire dagli stessi campi strutturati già usati per le icone:
+condizione del cielo dominante fra i punti disponibili (zone A1–A9 per
+domani/dopodomani, le 4 città per temperatura), più un'eventuale frase
+sul fenomeno (pioggia/rovesci/temporale/neve/nebbia) se presente in
+qualche zona — "diffuso" se presente in almeno metà dei punti, "in
+alcune zone" altrimenti — più l'intervallo di temperatura.
+
+**Nuovi file**: `lib/meteoCondizione.ts` (classificazione — due versioni:
+`classificaCondizione()`/`classificaTestoLibero()`, già esistenti ma
+spostate qui da `lib/social/meteoMattino.tsx` perché ora servono anche
+al generatore di testo, non solo all'icona della card social; e le due
+nuove `classificaCieloBase()`/`classificaFenomeno()` — stessa logica ma
+"a due assi" invece di un'unica categoria, per poter dire in una frase
+sia la copertura del cielo SIA un fenomeno a parte, quando compresenti
+— un bollettino reale ha spesso entrambi insieme, es. "cielo coperto" E
+"pioggia moderata" nello stesso punto) e `lib/meteoDescrizione.ts` (la
+composizione delle frasi vera e propria, con i nuovi template di
+traduzione sotto `meteo.generata.*` in tutti e 5 i `messages/*.json`).
+
+**Il problema di "OGGI"**: a differenza di domani/dopodomani (che hanno
+cielo/pioggia/temporale strutturati nell'XML OSMER per 9 zone), "oggi"
+non è nell'XML — viene scaricato dall'HTML di `meteo.fvg.it/home.php`
+(`fetchMeteoOggi()` in `scripts/ingest-light.mjs`), che finora dava solo
+testo libero e temperature, nessun dato strutturato su cielo/pioggia/
+temporale. Verificato dal vivo (29/12/2026) che lo stesso blocco HTML
+contiene anche una piccola tabella "evoluzione diurna" con 3 orari
+(4/12/20) e, per ciascuno, un'icona con `alt` che descrive la
+condizione attesa (es. "coperto", "coperto con pioggie abbondanti e
+nevicate") — unico dato strutturato disponibile per oggi, ora anch'esso
+estratto da `fetchMeteoOggi()` (nuovo campo `evoluzione` nello
+snapshot) e classificato come testo libero (non campi separati) con le
+stesse due funzioni di `lib/meteoCondizione.ts`.
+
+**Grammatica nelle 4 lingue diverse dall'italiano**: evitato di
+costruire frasi che richiedano l'accordo di un aggettivo con il genere/
+numero del fenomeno (variabile da lingua a lingua e difficile da
+verificare senza essere madrelingua) scrivendo invece, per ciascuno dei
+5 fenomeni, una frase completa e indipendente già corretta (non un
+template con un aggettivo da piegare a runtime) — vedi i commenti nei
+singoli file `messages/*.json`, chiave `meteo.generata.fenomeno.*`.
+
+**Verificato**: `npx tsc --noEmit` e `npx next build` completi (nessun
+errore), più uno script Node a parte (`tsx`) che importa le funzioni
+vere e le esegue contro dati REALI scaricati dal vivo il 29/12/2026
+(XML OSMER di domani/dopodomani via `dev.meteo.fvg.it`, blocco "oggi"
+via `meteo.fvg.it/home.php`) in tutte e 5 le lingue — frasi risultanti
+corrette e coerenti con i dati di partenza.
+
+**Non ancora fatto** (fuori dallo scopo di questa richiesta, annotato
+per chi riprende): `lib/social/meteoMattino.tsx` (il post automatico
+"Il meteo di oggi") riusa anch'esso `regione_testo` nel testo del post
+social, non toccato qui — da valutare se applicare la stessa modifica
+anche lì. La riga compatta con cielo+pioggia+temporale nella vista per
+provincia (`MeteoDettaglio`, sopra la frase generata) continua a
+mostrare `c.pioggia`/`c.temporale` come testo grezzo OSMER (es.
+"debole", "assente"), non tradotto nelle lingue diverse dall'italiano —
+preesistente, non toccato in questa modifica.
+
 ## Idee future (annotate, non richieste esplicitamente per l'implementazione)
 
 - **Strutture ricettive — implementate il 26/08/2026** (vedi sezioni dedicate sopra): hub + 8 pagine, arricchimento contatti da OpenStreetMap lo stesso giorno, poi scraping incrementale turismofvg.it per gli Agriturismi (sempre 26/08/2026, vedi "Agriturismi — scraping incrementale turismofvg.it" sopra per i dettagli — DevTools fornito dall'utente, stesso metodo già servito per Tennis/Sci/Autobus). **Prossimo passo su questo modulo**: estendere lo scraping turismofvg.it alle altre 7 categorie (B&B, Affittacamere, Campeggi, Alberghi Diffusi, Sociali, Marina, Rifugi) — richiede prima di verificare che URL/etichette HTML siano gli stessi osservati per Agriturismi (non garantito), idealmente con un altro campione reale fornito dall'utente per categoria prima di aggiungerla a `TURISMOFVG_CATEGORIE`.

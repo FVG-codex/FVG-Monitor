@@ -21,6 +21,13 @@ export type VoceChangelog = {
 
 export const CHANGELOG: VoceChangelog[] = [
   {
+    data: "30/12/2026",
+    titolo: "La descrizione del meteo nel pannello non è più copiata da OSMER",
+    dettagli: [
+      "Il testo descrittivo del meteo (oggi/domani/dopodomani, in tutte le lingue del sito) è ora scritto da noi, generato a partire dagli stessi dati di cielo/pioggia/temperatura già usati per le icone — non più il paragrafo originale del bollettino OSMER ARPA FVG.",
+    ],
+  },
+  {
     data: "29/12/2026",
     titolo: "Trovata e risolta la vera causa: \"Weekend\" e \"Prossimi 14 giorni\" vuoti nella pagina Eventi",
     dettagli: [

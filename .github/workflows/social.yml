@@ -23,7 +23,7 @@ on:
         options: [anteprima, forza, auto]
         default: anteprima
       tipo:
-        description: "Solo questo tipo di post (vuoto = tutti): meteo-mattino, meteo-domani, terremoto"
+        description: "Solo questo tipo di post (vuoto = tutti), es. meteo-mattino"
         type: string
         default: ""
       piattaforme:
@@ -67,8 +67,4 @@ jobs:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
           META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
           META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION }}
-          # 27/12/2026: ETIMEDOUT verso api.telegram.org dal server di GitHub.
-          # Node prova IPv6 e IPv4 in parallelo concedendo solo 250 ms a
-          # tentativo; su reti lente fallisce entrambi. Prima IPv4 e più tempo.
-          NODE_OPTIONS: --dns-result-order=ipv4first --network-family-autoselection-attempt-timeout=2000
         run: node scripts/social-publish.mjs

@@ -261,7 +261,31 @@ async function fetchMeteoOggi() {
       };
     });
 
-    return { giorno, emissione, testo: testoLibero, perFascia };
+    // "Evoluzione diurna" (29/12/2026, per generare una descrizione
+    // "oggi" nostra invece di ricopiare il testo libero OSMER — vedi
+    // generaDescrizioneMeteo() in lib/meteoDescrizione.ts): la colonna
+    // GEMELLA di quella testuale sopra (".bgrimg", non ".selectable")
+    // contiene una sola riga di tabella con 3 orari (4/12/20) e, per
+    // ciascuno, un'icona con `alt` che descrive sinteticamente la
+    // condizione attesa a quell'ora (es. "coperto", "coperto con
+    // pioggie abbondanti e nevicate") — verificato sull'outerHTML reale
+    // del 29/12/2026. Unica per l'intera regione (non per capoluogo,
+    // a differenza di domani/dopodomani), ma è l'unico dato strutturato
+    // disponibile per "oggi": il resto del blocco ha solo testo libero
+    // e temperature.
+    const $colEvoluzione = $item.find(".bgrimg").closest(".col-sm-6");
+    const ore = $colEvoluzione
+      .find("table thead th")
+      .map((_, th) => $(th).text().trim())
+      .get()
+      .filter(Boolean);
+    const condizioni = $colEvoluzione
+      .find("table tbody img")
+      .map((_, img) => $(img).attr("alt")?.trim() || null)
+      .get();
+    const evoluzione = ore.map((ora, i) => ({ ora, testo: condizioni[i] ?? null })).filter((e) => e.testo);
+
+    return { giorno, emissione, testo: testoLibero, perFascia, evoluzione };
   } catch (err) {
     console.warn(`Errore nel recupero del blocco "oggi" da meteo.fvg.it: ${err.message}`);
     return null;
@@ -376,6 +400,7 @@ async function ingestMeteo() {
       regione_testo: oggiHtml.testo,
       aggiornamento: /^aggiornamento\s*:/i.test(oggiHtml.testo),
       per_citta: perCittaOggi,
+      evoluzione: oggiHtml.evoluzione ?? [],
     });
   }
 

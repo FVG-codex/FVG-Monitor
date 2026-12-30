@@ -282,6 +282,33 @@
       "variabile": "variable cloud",
       "nuvoloso": "cloudy"
     },
+    "generata": {
+      "cielo": "{cielo} over most of the region.",
+      "fenomeno": {
+        "rovesci": {
+          "diffuso": "Widespread showers across the region.",
+          "locale": "Isolated showers in some areas."
+        },
+        "pioggia": {
+          "diffuso": "Widespread rain across the region.",
+          "locale": "Possible rain in some areas."
+        },
+        "temporale": {
+          "diffuso": "Widespread thunderstorms across the region.",
+          "locale": "Possible thunderstorms in some areas."
+        },
+        "neve": {
+          "diffuso": "Widespread snow across the region.",
+          "locale": "Possible snow in some areas."
+        },
+        "nebbia": {
+          "diffuso": "Widespread fog across the region.",
+          "locale": "Possible fog in some areas."
+        }
+      },
+      "temperatura": "Temperatures expected between {min} and {max} degrees.",
+      "temperaturaSingola": "Temperature expected around {val} degrees."
+    },
     "ieri": "Yesterday",
     "bollettinoEmesso": "Bulletin issued on {data} — source:"
   },

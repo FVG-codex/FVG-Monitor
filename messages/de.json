@@ -282,6 +282,33 @@
       "variabile": "wechselnd bewölkt",
       "nuvoloso": "bewölkt"
     },
+    "generata": {
+      "cielo": "{cielo} über weiten Teilen der Region.",
+      "fenomeno": {
+        "rovesci": {
+          "diffuso": "Verbreitet Schauer in der Region.",
+          "locale": "Örtlich Schauer möglich."
+        },
+        "pioggia": {
+          "diffuso": "Verbreitet Regen in der Region.",
+          "locale": "Örtlich Regen möglich."
+        },
+        "temporale": {
+          "diffuso": "Verbreitet Gewitter in der Region.",
+          "locale": "Örtlich Gewitter möglich."
+        },
+        "neve": {
+          "diffuso": "Verbreitet Schnee in der Region.",
+          "locale": "Örtlich Schnee möglich."
+        },
+        "nebbia": {
+          "diffuso": "Verbreitet Nebel in der Region.",
+          "locale": "Örtlich Nebel möglich."
+        }
+      },
+      "temperatura": "Temperaturen zwischen {min} und {max} Grad erwartet.",
+      "temperaturaSingola": "Temperatur um {val} Grad erwartet."
+    },
     "ieri": "Gestern",
     "bollettinoEmesso": "Bulletin veröffentlicht am {data} — Quelle:"
   },

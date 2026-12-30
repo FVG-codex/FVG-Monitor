@@ -1,7 +1,4 @@
-// Modulo "Social" (18/11/2026) — post programmati "Il meteo di oggi"
-// (meteoMattino, ogni mattina) e, dal 27/12/2026, "Domani in FVG"
-// (meteoDomani, ogni sera): stesso generatore, cambia il giorno mostrato
-// (vedi creaGeneratoreMeteo in fondo al file).
+// Modulo "Social" (18/11/2026) — post programmato "Il meteo di oggi"
 // (ogni mattina, orario in scripts/social-publish.mjs → PROGRAMMA).
 //
 // Dati usati, tutti già presenti su Supabase grazie a
@@ -16,9 +13,10 @@
 // Nessun dato real-time di stazione (vincolo delle 24h, vedi commento
 // sopra ingestMeteo()): solo previsioni e medie del giorno precedente.
 
-import { COLORI, dataEstesa, giornoDopo, escapeHtml, leggiSnapshots, oreDa, troncaTesto } from "./comune";
+import { COLORI, dataEstesa, escapeHtml, leggiSnapshots, oreDa, troncaTesto } from "./comune";
 import type { ContenutoSocial, GeneratoreSocial } from "./tipi";
 import { EMOJI_METEO, GEO_BBOX, SAGOMA_BBOX, SAGOMA_FVG, SVG_METEO, type IconaMeteo } from "./risorseMappa";
+import { classificaCondizione } from "@/lib/meteoCondizione";
 
 type ZonaOsmer = { nome: string | null; cielo: string | null; pioggia: string | null; temporale: string | null; nebbia?: string | null; neve?: string | null };
 type PerCitta = { cielo: string | null; pioggia: string | null; temporale: string | null; tmin: string | null; tmax: string | null };
@@ -72,25 +70,10 @@ type Selezione = {
   icone: Partial<Record<PuntoMappa, IconaMeteo>> | null;
 };
 
-type Quando = "oggi" | "domani";
-
-/**
- * Sceglie la scadenza del bollettino per `giorno` (il giorno MOSTRATO nel
- * post: oggi per meteo-mattino, domani per meteo-domani).
- * - oggi: la "OGGI" dall'HTML (testo aggiornato) se c'è, altrimenti la
- *   "DOMANI" del bollettino di ieri; zone dalla scadenza XML.
- * - domani: la scadenza XML con quella data. La sera è la "DOMANI" del
- *   bollettino di oggi (pubblicato verso le 11); se il bollettino di oggi
- *   non fosse ancora uscito, la "DOPODOMANI" di quello di ieri.
- */
-function selezionaGiorno(meteo: MeteoPrevisioni | null, giorno: string, quando: Quando): Selezione | null {
+function selezionaOggi(meteo: MeteoPrevisioni | null, giorno: string): Selezione | null {
   if (!meteo) return null;
-  const oggi =
-    quando === "oggi" ? meteo.scadenze.find((s) => s.giorno === "OGGI" && contieneGiorno(s.data_validita, giorno)) : undefined;
-  const domaniDiIeri =
-    quando === "oggi"
-      ? meteo.scadenze.find((s) => s.giorno === "DOMANI" && contieneGiorno(s.data_validita, giorno))
-      : meteo.scadenze.find((s) => s.giorno !== "OGGI" && contieneGiorno(s.data_validita, giorno));
+  const oggi = meteo.scadenze.find((s) => s.giorno === "OGGI" && contieneGiorno(s.data_validita, giorno));
+  const domaniDiIeri = meteo.scadenze.find((s) => s.giorno === "DOMANI" && contieneGiorno(s.data_validita, giorno));
   const s = oggi?.regione_testo ? oggi : domaniDiIeri;
   if (!s?.regione_testo) return null;
 
@@ -104,7 +87,7 @@ function selezionaGiorno(meteo: MeteoPrevisioni | null, giorno: string, quando: 
     for (const punto of Object.keys(PUNTI_MAPPA) as PuntoMappa[]) {
       const z = descrizioneZona(conCielo, punto);
       // zone montane assenti negli snapshot precedenti al 18/11/2026: semplicemente non disegnate
-      if (z?.cielo) icone[punto] = classificaIcona(z);
+      if (z?.cielo) icone[punto] = classificaCondizione(z);
     }
   }
 
@@ -151,30 +134,11 @@ function descrizioneZona(s: Scadenza, punto: PuntoMappa): ZonaOsmer | PerCitta |
  * un'icona. Il vocabolario OSMER non è documentato in modo formale: si
  * cercano parole chiave, dalla condizione più "forte" alla più debole.
  */
-export function classificaIcona(
-  z: (Pick<PerCitta, "cielo" | "pioggia" | "temporale"> & { nebbia?: string | null; neve?: string | null }) | undefined
-): IconaMeteo {
-  const cielo = (z?.cielo ?? "").toLowerCase();
-  const pioggia = (z?.pioggia ?? "").toLowerCase();
-  const temporale = (z?.temporale ?? "").toLowerCase();
-  const assente = (s: string) => !s || /assent|nessun|^no\b|^-$|non previst/.test(s);
-
-  if (!assente(temporale)) return "temporale";
-  // campo NEVE_DESCRIZIONE dell'XML (dal 18/12/2026) + vecchio controllo testuale
-  if ((z?.neve ?? "").trim() || /neve|nevicat|nevischio/.test(pioggia) || /neve|nevicat/.test(cielo)) return "neve";
-  if (!assente(pioggia)) {
-    const deboleOLocale = /debol|isolat|local|spars|brev|possibil|occasional/.test(pioggia);
-    return deboleOLocale && !/copert/.test(cielo) ? "rovesci" : "pioggia";
-  }
-  // "foschia" (frequente in pianura) non basta per l'icona nebbia: solo nebbia vera
-  if (/nebbi/.test(cielo) || /^foschi/.test(cielo) || /nebbi/.test((z?.nebbia ?? "").toLowerCase())) return "nebbia";
-  if (/copert/.test(cielo)) return "coperto";
-  if (/molto nuvol|^nuvol|\bnuvoloso\b/.test(cielo) && !/poco nuvol/.test(cielo)) return "nuvoloso";
-  if (/variab|parzial/.test(cielo)) return "variabile";
-  if (/poco nuvol/.test(cielo)) return "poco-nuvoloso";
-  if (/seren/.test(cielo)) return "sereno";
-  return "variabile";
-}
+// La classificazione (ex `classificaIcona()`, chiamata sopra) è stata
+// spostata il 29/12/2026 in `lib/meteoCondizione.ts`
+// (`classificaCondizione()`), per essere riusabile anche da
+// `lib/meteoDescrizione.ts` senza importare l'intero modulo "social"
+// (SVG/mappa) in un componente client. Stessa identica logica.
 
 /** Posizione in pixel di una coppia lat/lon dentro la mappa disegnata. */
 function proietta(lat: number, lon: number, scala: number, origine: { x: number; y: number }) {
@@ -222,7 +186,7 @@ function righePm10(pm10: Pm10 | null): { nome: string; valore: string; superamen
 // Dati di esempio (?demo=1) — per vedere la card senza Supabase
 // ---------------------------------------------------------------------
 
-function datiDemo(giorno: string, quando: Quando = "oggi"): DatiMeteoMattino {
+function datiDemo(giorno: string): DatiMeteoMattino {
   const ora = new Date().toISOString();
   return {
     meteoAggiornatoIl: ora,
@@ -231,7 +195,7 @@ function datiDemo(giorno: string, quando: Quando = "oggi"): DatiMeteoMattino {
       bollettino_emesso: giorno,
       scadenze: [
         {
-          giorno: quando === "oggi" ? "OGGI" : "DOMANI",
+          giorno: "OGGI",
           data_validita: giorno,
           aggiornamento: false,
           regione_testo:
@@ -310,8 +274,7 @@ function cardConMappa(
   sel: Selezione,
   pm: { nome: string; valore: string; superamento: boolean }[],
   soglia: number,
-  giorno: string,
-  titolo: string
+  giorno: string
 ): JSX.Element {
   // Ritaglio della sagoma (unità del path) con un po' di margine per le etichette
   const origine = { x: SAGOMA_BBOX.x0 - 3, y: SAGOMA_BBOX.y0 - 2 };
@@ -321,8 +284,7 @@ function cardConMappa(
   const W = Math.round(larghezzaVB * scala);
   const H = Math.round(altezzaVB * scala);
   const ICONA = 104;
-  // senza la riga PM10 (post della sera) c'è spazio per un testo più lungo
-  const testo = troncaTesto(sel.testo, pm.length > 0 ? 230 : 330);
+  const testo = troncaTesto(sel.testo, 230);
 
   const boxTemp = (etichetta: string, t: { tmin: string | null; tmax: string | null }) => (
     <div
@@ -383,7 +345,7 @@ function cardConMappa(
     >
       {intestazione()}
 
-      <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "100px", lineHeight: 1, marginTop: "44px" }}>{titolo}</div>
+      <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "100px", lineHeight: 1, marginTop: "44px" }}>Il meteo di oggi</div>
       <div style={{ display: "flex", alignItems: "center", gap: "20px", marginTop: "12px" }}>
         <div style={{ display: "flex", fontStyle: "italic", fontSize: "44px", color: COLORI.inkDim }}>{dataEstesa(giorno)}</div>
         {sel.aggiornamento && <div style={{ ...etichettaStile, color: COLORI.cool }}>· AGGIORNATO</div>}
@@ -477,9 +439,7 @@ function cardConMappa(
       <div style={{ display: "flex", flex: 1 }} />
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", borderTop: `2px solid ${COLORI.line}`, paddingTop: "18px" }}>
         <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "38px", color: COLORI.cool }}>monitor.fvg.it</div>
-        <div style={{ display: "flex", fontSize: "22px", color: COLORI.inkFaint }}>
-          {pm.length > 0 ? "Fonti: OSMER – ARPA FVG · ARPA FVG · Emoji: Twemoji" : "Fonte: OSMER – ARPA FVG · Emoji: Twemoji"}
-        </div>
+        <div style={{ display: "flex", fontSize: "22px", color: COLORI.inkFaint }}>Fonti: OSMER – ARPA FVG · ARPA FVG · Emoji: Twemoji</div>
       </div>
     </div>
   );
@@ -489,27 +449,11 @@ function cardConMappa(
 // Generatore
 // ---------------------------------------------------------------------
 
-type OpzioniMeteo = {
-  tipo: string;
-  quando: Quando;
-  /** Titolo grande della card. */
-  titoloCard: string;
-  /** Prima riga dei post, dopo l'emoji. */
-  titoloPost: string;
-  emoji: string;
-  /** PM10 di ieri: solo nel post del mattino. */
-  conPm10: boolean;
-  hashtag: string;
-};
-
-function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino> {
-  /** `giorno` è il giorno del post (registro, orario); il giorno MOSTRATO può essere il successivo. */
-  const giornoMostrato = (giorno: string) => (o.quando === "domani" ? giornoDopo(giorno) : giorno);
-  return {
-  tipo: o.tipo,
+export const meteoMattino: GeneratoreSocial<DatiMeteoMattino> = {
+  tipo: "meteo-mattino",
 
   async caricaDati({ demo, giorno }) {
-    if (demo) return datiDemo(giornoMostrato(giorno), o.quando);
+    if (demo) return datiDemo(giorno);
     const s = await leggiSnapshots(["meteo:previsioni", "aria:pm10"]);
     return {
       meteo: s["meteo:previsioni"]?.data ?? null,
@@ -520,11 +464,10 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
   },
 
   contenuto(dati, { giorno, urlSito }): ContenutoSocial {
-    const mostrato = giornoMostrato(giorno);
-    const sel = selezionaGiorno(dati.meteo, mostrato, o.quando);
+    const sel = selezionaOggi(dati.meteo, giorno);
     const vuoto = { telegram: "", facebook: "", instagram: "", whatsapp: "" };
     if (!sel) {
-      return { tipo: this.tipo, giorno, pronto: false, motivo: `Previsioni OSMER per ${o.quando} non ancora disponibili`, testi: vuoto };
+      return { tipo: this.tipo, giorno, pronto: false, motivo: "Previsioni OSMER per oggi non ancora disponibili", testi: vuoto };
     }
     // 12 ore e non 6 (18/12/2026): il cron "ogni 15 minuti" di GitHub
     // Actions in pratica parte ogni 2-6 ore, e il bollettino OSMER cambia
@@ -533,10 +476,10 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
       return { tipo: this.tipo, giorno, pronto: false, motivo: "Snapshot meteo più vecchio di 12 ore (ingestione ferma?)", testi: vuoto };
     }
     // PM10 facoltativo: se è vecchio (>48h) lo si omette invece di bloccare il post
-    const pm = o.conPm10 && oreDa(dati.pm10AggiornatoIl) <= 48 ? righePm10(dati.pm10) : [];
+    const pm = oreDa(dati.pm10AggiornatoIl) <= 48 ? righePm10(dati.pm10) : [];
     const soglia = dati.pm10?.soglia_ugm3 ?? 50;
 
-    const data = dataEstesa(mostrato);
+    const data = dataEstesa(giorno);
     const url = `${urlSito}/meteo`;
     const testo = troncaTesto(sel.testo, 520);
     const temp = [
@@ -547,12 +490,11 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
       pm.length > 0
         ? `💨 PM10 ieri (µg/m³, limite ${soglia}): ` + pm.map((p) => `${p.nome} ${p.valore}${p.superamento ? " ⚠️" : ""}`).join(" · ")
         : null;
-    // ARPA FVG solo se c'è il PM10; il meteo è OSMER (servizio di ARPA FVG)
-    const fonti = pm.length > 0 ? "Fonti: OSMER – ARPA FVG, ARPA FVG" : "Fonte: OSMER – ARPA FVG";
+    const fonti = "Fonti: OSMER – ARPA FVG, ARPA FVG";
     const icone = rigaIcone(sel);
 
     const telegram = [
-      `<b>${o.emoji} ${o.titoloPost}</b>`,
+      `<b>🌤️ Il meteo di oggi in FVG</b>`,
       `<i>${escapeHtml(data)}</i>`,
       "",
       escapeHtml(testo),
@@ -566,7 +508,7 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
     ].join("\n");
 
     const facebook = [
-      `${o.emoji} ${o.titoloPost} — ${data}`,
+      `🌤️ Il meteo di oggi in FVG — ${data}`,
       "",
       testo,
       "",
@@ -579,7 +521,7 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
     ].join("\n");
 
     const instagram = [
-      `${o.emoji} ${o.titoloPost} — ${data}`,
+      `🌤️ Il meteo di oggi in FVG — ${data}`,
       "",
       testo,
       "",
@@ -590,11 +532,11 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
       "👉 Tutti i dati su FVG Monitor: link in bio",
       fonti,
       "",
-      o.hashtag,
+      "#FVG #FriuliVeneziaGiulia #meteo #meteoFVG #Trieste #Udine #Gorizia #Pordenone",
     ].join("\n");
 
     const whatsapp = [
-      `*${o.emoji} ${o.titoloPost}*`,
+      `*🌤️ Il meteo di oggi in FVG*`,
       `_${data}_`,
       "",
       testo,
@@ -610,14 +552,13 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
     return { tipo: this.tipo, giorno, pronto: true, testi: { telegram, facebook, instagram, whatsapp } };
   },
 
-  card(dati, { giorno: giornoPost }) {
-    const giorno = giornoMostrato(giornoPost);
-    const sel = selezionaGiorno(dati.meteo, giorno, o.quando);
-    const pm = o.conPm10 ? righePm10(dati.pm10) : [];
+  card(dati, { giorno }) {
+    const sel = selezionaOggi(dati.meteo, giorno);
+    const pm = righePm10(dati.pm10);
     const soglia = dati.pm10?.soglia_ugm3 ?? 50;
     // Con il dettaglio per zona: card con la mappa. Altrimenti (es. solo il
     // testo "OGGI" dall'HTML) la versione solo testo + temperature.
-    if (sel?.icone) return cardConMappa(sel, pm, soglia, giorno, o.titoloCard);
+    if (sel?.icone) return cardConMappa(sel, pm, soglia, giorno);
     const testo = sel ? troncaTesto(sel.testo, 330) : "Previsioni non ancora disponibili.";
 
     const boxTemp = (etichetta: string, t: { tmin: string | null; tmax: string | null }) => (
@@ -692,7 +633,7 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
 
         {/* Titolo */}
         <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "112px", lineHeight: 1, marginTop: "56px" }}>
-          {o.titoloCard}
+          Il meteo di oggi
         </div>
         <div style={{ display: "flex", fontStyle: "italic", fontSize: "48px", color: COLORI.inkDim, marginTop: "14px" }}>
           {dataEstesa(giorno)}
@@ -750,35 +691,9 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
         <div style={{ display: "flex", flex: 1 }} />
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", borderTop: `2px solid ${COLORI.line}`, paddingTop: "22px" }}>
           <div style={{ display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: "38px", color: COLORI.cool }}>monitor.fvg.it</div>
-          <div style={{ display: "flex", fontSize: "24px", color: COLORI.inkFaint }}>
-            {pm.length > 0 ? "Fonti: OSMER – ARPA FVG · ARPA FVG" : "Fonte: OSMER – ARPA FVG"}
-          </div>
+          <div style={{ display: "flex", fontSize: "24px", color: COLORI.inkFaint }}>Fonti: OSMER – ARPA FVG · ARPA FVG</div>
         </div>
       </div>
     );
   },
 };
-}
-
-export const meteoMattino = creaGeneratoreMeteo({
-  tipo: "meteo-mattino",
-  quando: "oggi",
-  titoloCard: "Il meteo di oggi",
-  titoloPost: "Il meteo di oggi in FVG",
-  emoji: "🌤️",
-  conPm10: true,
-  hashtag: "#FVG #FriuliVeneziaGiulia #meteo #meteoFVG #Trieste #Udine #Gorizia #Pordenone",
-});
-
-// "Domani in FVG" (27/12/2026): ogni sera, previsioni del giorno dopo.
-// Il bollettino OSMER nuovo esce verso le 11, quindi la sera la mappa
-// per zona c'è sempre. Niente PM10 (è il dato di ieri, fuori luogo).
-export const meteoDomani = creaGeneratoreMeteo({
-  tipo: "meteo-domani",
-  quando: "domani",
-  titoloCard: "Domani in FVG",
-  titoloPost: "Domani in FVG",
-  emoji: "🌙",
-  conPm10: false,
-  hashtag: "#FVG #FriuliVeneziaGiulia #meteo #meteoFVG #previsionimeteo #Trieste #Udine #Gorizia #Pordenone",
-});

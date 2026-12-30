@@ -25,12 +25,6 @@ export function giornoLocale(d: Date = new Date()): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: FUSO }).format(d);
 }
 
-/** Giorno successivo, YYYY-MM-DD → YYYY-MM-DD (calcolo in UTC a mezzogiorno, senza effetti dell'ora legale). */
-export function giornoDopo(giorno: string): string {
-  const [a, m, g] = giorno.split("-").map(Number);
-  return new Date(Date.UTC(a, m - 1, g + 1, 12)).toISOString().slice(0, 10);
-}
-
 /** "Mercoledì 18 novembre" a partire da YYYY-MM-DD. */
 export function dataEstesa(giorno: string): string {
   const [a, m, g] = giorno.split("-").map(Number);
