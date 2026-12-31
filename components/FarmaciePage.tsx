@@ -12,11 +12,14 @@ import {
   type SnapshotFarmacie,
   type VoceFarmacia,
   diTurnoOggi,
+  diTurnoDomani,
   apertaOggi,
   formattaFascia,
   statoApertura,
   adessoEuropeRome,
   prossimaDomenicaEuropeRome,
+  domaniIso,
+  conOrariDelGiorno,
 } from "@/lib/farmacie";
 import { StatoApertoBadge } from "@/components/StatoApertoBadge";
 import { intlLocale } from "@/lib/intlLocale";
@@ -61,8 +64,16 @@ function formattaData(iso: string, locale: string): string {
 // minuti e l'elenco compare da solo, senza bisogno di altri interventi.
 export type VarianteFarmacie = "tutte" | "turno" | "domenica";
 
-function passaFiltro(variante: VarianteFarmacie, f: VoceFarmacia): boolean {
-  if (variante === "turno") return diTurnoOggi(f);
+// "Oggi"/"Domani" (31/12/2026, richiesto dall'utente): solo per
+// variante "turno" — le altre due varianti non hanno un selettore
+// giorno, `giorno` resta sempre "oggi" per loro. Vedi la nota su
+// orariDomani in lib/farmacie.ts per i limiti di completezza del dato
+// "domani" (scarso per buona parte della giornata, si completa da
+// solo) — comunicati in UI sotto, non nascosti.
+type Giorno = "oggi" | "domani";
+
+function passaFiltro(variante: VarianteFarmacie, giorno: Giorno, f: VoceFarmacia): boolean {
+  if (variante === "turno") return giorno === "domani" ? diTurnoDomani(f) : diTurnoOggi(f);
   if (variante === "domenica") return apertaOggi(f);
   return true;
 }
@@ -79,6 +90,8 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
   // è specifico della provincia.
   const [comuneSel, setComuneSel] = useState<string | null>(null);
   const [ricerca, setRicerca] = useState("");
+  // Solo per variante "turno" (vedi tipo Giorno sopra) — default "oggi".
+  const [giorno, setGiorno] = useState<Giorno>("oggi");
   const t = useTranslations("farmacie");
   const tChrome = useTranslations("chrome");
   const locale = useLocale();
@@ -133,8 +146,8 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
   // sia del filtro finale, e il suo conteggio è quello mostrato da
   // "Tutti i comuni".
   const baseProvincia = useMemo(
-    () => tutteLaProvincia.filter((f) => passaFiltro(variante, f)),
-    [tutteLaProvincia, variante]
+    () => tutteLaProvincia.filter((f) => passaFiltro(variante, giorno, f)),
+    [tutteLaProvincia, variante, giorno]
   );
 
   // Comuni presenti nella provincia corrente, con conteggio, in ordine
@@ -158,13 +171,25 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
     return lista;
   }, [baseProvincia, comuneSel, ricerca]);
 
-  // Conteggio per i tab provincia: coerente col filtro di variante, non
-  // il totale grezzo della snapshot (altrimenti "Trieste (94)" nella
-  // pagina Turno mostrerebbe il totale di TUTTE le farmacie di Trieste,
-  // non solo quelle di turno oggi).
+  // Farmacie pronte per la visualizzazione (elenco + mappa): per
+  // variante "turno" con giorno "domani", le fasce mostrate sono quelle
+  // di domani (orariDomani), non quelle di oggi — vedi conOrariDelGiorno()
+  // in lib/farmacie.ts, che riusa lo stesso campo `orariOggi` letto da
+  // tutto il resto del rendering (nessuna duplicazione di UI per i due
+  // giorni).
+  const farmacieVisualizzate = useMemo(
+    () => conOrariDelGiorno(farmacie, variante === "turno" ? giorno : "oggi"),
+    [farmacie, variante, giorno]
+  );
+
+  // Conteggio per i tab provincia: coerente col filtro di variante (e,
+  // per "turno", col giorno selezionato), non il totale grezzo della
+  // snapshot (altrimenti "Trieste (94)" nella pagina Turno mostrerebbe
+  // il totale di TUTTE le farmacie di Trieste, non solo quelle di
+  // turno).
   function conteggioProvincia(p: ProvinciaSlug): number {
     const lista = dati?.per_provincia[p]?.farmacie ?? [];
-    return lista.filter((f) => passaFiltro(variante, f)).length;
+    return lista.filter((f) => passaFiltro(variante, giorno, f)).length;
   }
 
   const nomeProvincia = PROVINCE_LIST.find((p) => p.slug === tab)?.nome ?? tab;
@@ -177,13 +202,26 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
 
   const titolo = variante === "turno" ? t("titoloTurno") : variante === "domenica" ? t("titoloDomenica") : t("titoloTutte");
   const descrizione =
-    variante === "turno" ? t("descrizioneTurno") : variante === "domenica" ? t("descrizioneDomenica") : t("descrizioneTutte");
+    variante === "turno"
+      ? giorno === "domani"
+        ? t("descrizioneTurnoDomani")
+        : t("descrizioneTurno")
+      : variante === "domenica"
+        ? t("descrizioneDomenica")
+        : t("descrizioneTutte");
   // Per "domenica" il paragrafo base usa la data della DOMENICA mostrata
   // (domenicaTarget), non quella della snapshot (`dati.data`) — le due
   // coincidono quando il dato è disponibile, ma quando non lo è ancora
   // vogliamo comunque mostrare la domenica corretta nel testo, non la
-  // data di oggi.
-  const dataParagrafo = variante === "domenica" ? domenicaTarget : dati?.data;
+  // data di oggi. Per "turno" con giorno "domani", analogamente, si
+  // mostra la data di domani (calcolata da domaniIso()), non quella
+  // della snapshot.
+  const dataParagrafo =
+    variante === "domenica"
+      ? domenicaTarget
+      : variante === "turno" && giorno === "domani" && dati?.data
+        ? domaniIso(dati.data)
+        : dati?.data;
 
   return (
     <>
@@ -197,7 +235,13 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
             descrizione,
             data: dataParagrafo ? ` — ${formattaData(dataParagrafo, locale)}` : "",
           })}
-          {variante === "turno" ? t("noteTurno") : variante === "domenica" ? t("noteDomenica") : t("noteTutte")}
+          {variante === "turno"
+            ? giorno === "domani"
+              ? t("noteTurnoDomani")
+              : t("noteTurno")
+            : variante === "domenica"
+              ? t("noteDomenica")
+              : t("noteTutte")}
         </p>
 
         {stato === "loading" && <p className="text-ink-faint text-sm font-mono">{t("caricamentoFarmacie")}</p>}
@@ -215,6 +259,39 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
 
         {stato === "ready" && dati && domenicaDisponibile && (
           <>
+            {/* Selettore Oggi/Domani (31/12/2026) — solo variante
+                "turno". L'avviso che segue è SEMPRE visibile quando è
+                selezionato "Domani" (non solo a elenco vuoto): il dato
+                di domani si completa in modo progressivo nel corso
+                della giornata, quindi anche un elenco non vuoto
+                potrebbe non essere ancora completo — vedi nota su
+                orariDomani in lib/farmacie.ts. */}
+            {variante === "turno" && (
+              <div className="flex gap-1.5 flex-wrap mb-3">
+                <button
+                  onClick={() => setGiorno("oggi")}
+                  aria-pressed={giorno === "oggi"}
+                  className={`px-3 py-1.5 rounded text-xs font-cond font-semibold uppercase tracking-wide transition-colors ${
+                    giorno === "oggi" ? "bg-cool text-on-accent" : "border border-line text-ink-dim hover:text-ink"
+                  }`}
+                >
+                  {t("oggi")}
+                </button>
+                <button
+                  onClick={() => setGiorno("domani")}
+                  aria-pressed={giorno === "domani"}
+                  className={`px-3 py-1.5 rounded text-xs font-cond font-semibold uppercase tracking-wide transition-colors ${
+                    giorno === "domani" ? "bg-cool text-on-accent" : "border border-line text-ink-dim hover:text-ink"
+                  }`}
+                >
+                  {t("domani")}
+                </button>
+              </div>
+            )}
+            {variante === "turno" && giorno === "domani" && (
+              <p className="text-ink-faint text-xs font-mono mb-3 max-w-prose">{t("notaDomani")}</p>
+            )}
+
             <div className="flex gap-1.5 flex-wrap mb-3">
               {PROVINCE_LIST.map((p) => (
                 <button
@@ -285,14 +362,16 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
                       const luogo = comuneSel
                         ? tChrome("aComune", { luogo: comuneSel })
                         : tChrome("inProvinciaDi", { provincia: nomeProvincia });
-                      if (variante === "turno") return t("nessunaDiTurno", { luogo });
+                      if (variante === "turno") {
+                        return giorno === "domani" ? t("nessunaDiTurnoDomani", { luogo }) : t("nessunaDiTurno", { luogo });
+                      }
                       if (variante === "domenica") return t("nessunaDomenica", { luogo });
                       return t("nessunaTrovata", { luogo });
                     })()}
                   </p>
                 ) : (
                   <div className="max-h-[460px] overflow-y-auto flex flex-col">
-                    {farmacie.map((f, i) => (
+                    {farmacieVisualizzate.map((f, i) => (
                       <div key={`${f.nome}-${i}`} className={`py-3 ${i > 0 ? "border-t border-line" : ""}`}>
                         <div className="flex items-baseline justify-between gap-2 min-w-0">
                           <span className="text-sm font-semibold truncate">{f.nome}</span>
@@ -332,7 +411,7 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
                   style={{ height: 460 }}
                   className="rounded overflow-hidden"
                 >
-                  <FarmacieMap farmacie={farmacie} centro={centroProvincia[tab]} adesso={adesso} />
+                  <FarmacieMap farmacie={farmacieVisualizzate} centro={centroProvincia[tab]} adesso={adesso} />
                 </div>
               </Panel>
             </div>

@@ -3081,6 +3081,30 @@ async function ingestBalneazione() {
 // ricettive. Un'unica ingestione, un'unica snapshot Supabase — le due
 // pagine filtrano client-side lo stesso dato (`diTurnoOggi()` in
 // `lib/farmacie.ts`), nessun bisogno di due fetch separati.
+//
+// Estensione 31/12/2026 — `orariDomani`: richiesto dall'utente un
+// selettore "Oggi"/"Domani" su `/farmacie-di-turno`. Verificato dal vivo
+// sul dataset reale (query dirette all'endpoint Socrata, non solo sul
+// nome del dataset) PRIMA di scrivere questo codice:
+// - Il dataset contiene occasionalmente fasce il cui `orari_N_da` è
+//   datato DOMANI (non solo l'`orari_N_a` di un turno notturno che
+//   finisce domani mattina, già gestito da `orariOggi` — qui si tratta
+//   di una fascia che INIZIA domani). Esempio reale verificato il
+//   31/12/2026 (vigilia di un festivo, Capodanno): farmacia "Tre Effe"
+//   di Maniago con due fasce "turno" datate domani (08:30–12:30 e
+//   15:30–19:30), un quadro di turno completo per quel giorno.
+// - Questo dato è però MOLTO scarso nella maggior parte dei momenti
+//   della giornata: verificato con conteggi reali (`$where=orari_N_da>=
+//   'domani'&$select=count(*)` per N da 0 a 6) che solo 3-5 farmacie su
+//   417 avevano già una fascia di domani pubblicata nel momento della
+//   verifica (metà mattina del 31/12) — il quadro si completa
+//   progressivamente nel corso della giornata, non è mai garantito
+//   completo quando viene interrogato. Per questo in UI (vedi
+//   FarmaciePage.tsx) la vista "Domani" mostra sempre un avviso onesto
+//   sulla possibile incompletezza, non solo quando la lista è vuota.
+// - Stessa estrazione di `orariOggi` (fino a 17 fasce, normali E turno),
+//   solo con il confronto sulla data di domani invece di oggi — un'unica
+//   iterazione sulle fasce, non un secondo giro sulle righe.
 // ---------------------------------------------------------------------
 
 const FARMACIE_DATASET_URL = "https://www.dati.friuliveneziagiulia.it/resource/jbxd-m6xe.json";
@@ -3109,6 +3133,15 @@ function oggiEuropeRome() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date());
 }
 
+// Data di domani a partire da una data "YYYY-MM-DD" già in Europe/Rome
+// (stessa convenzione "data pura = UTC mezzanotte" usata altrove in
+// questo file, es. in oggiEuropeRome()/formattaFascia()).
+function domaniDaOggi(oggiIso) {
+  const d = new Date(`${oggiIso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 async function ingestFarmacie() {
   const url = `${FARMACIE_DATASET_URL}?$limit=1000`;
   const res = await fetchConRetry(url);
@@ -3124,6 +3157,7 @@ async function ingestFarmacie() {
   }
 
   const oggi = oggiEuropeRome();
+  const domani = domaniDaOggi(oggi);
   const perProvincia = {};
 
   for (const r of rows) {
@@ -3132,17 +3166,22 @@ async function ingestFarmacie() {
     if (!provincia || !nome) continue; // comune fuori regione, o riga senza nome — non dovrebbe capitare
 
     // Fino a 17 fasce orarie per farmacia (orari_0_* … orari_16_*): tutte
-    // quelle che iniziano oggi, normali E turno (non solo turno — vedi
-    // nota sopra, serve anche alla pagina "Tutte le farmacie").
+    // quelle che iniziano oggi o domani, normali E turno (non solo
+    // turno — vedi nota sopra, serve anche alla pagina "Tutte le
+    // farmacie" e al selettore Oggi/Domani di "Farmacie di turno").
     const orariOggi = [];
+    const orariDomani = [];
     for (let i = 0; i <= 16; i++) {
       const tipo = r[`orari_${i}_tipo`];
       const da = r[`orari_${i}_da`];
-      if ((tipo === "normale" || tipo === "turno") && typeof da === "string" && da.slice(0, 10) === oggi) {
-        orariOggi.push({ da, a: r[`orari_${i}_a`] ?? null, tipo });
-      }
+      if (!(tipo === "normale" || tipo === "turno") || typeof da !== "string") continue;
+      const fascia = { da, a: r[`orari_${i}_a`] ?? null, tipo };
+      const giornoFascia = da.slice(0, 10);
+      if (giornoFascia === oggi) orariOggi.push(fascia);
+      else if (giornoFascia === domani) orariDomani.push(fascia);
     }
     orariOggi.sort((a, b) => a.da.localeCompare(b.da));
+    orariDomani.sort((a, b) => a.da.localeCompare(b.da));
 
     if (!perProvincia[provincia]) perProvincia[provincia] = { totale: 0, farmacie: [] };
     const p = perProvincia[provincia];
@@ -3155,6 +3194,7 @@ async function ingestFarmacie() {
       lat: r.latitudine ? Number(r.latitudine) : null,
       lon: r.longitudine ? Number(r.longitudine) : null,
       orariOggi,
+      orariDomani,
     });
   }
 

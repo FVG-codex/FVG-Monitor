@@ -29,6 +29,16 @@ export type VoceFarmacia = {
   lat: number | null;
   lon: number | null;
   orariOggi: FasciaOraria[];
+  // "Domani" (31/12/2026, richiesto dall'utente per /farmacie-di-turno):
+  // fasce il cui `da` cade nella data di domani, stesso dataset di
+  // orariOggi (vedi ingestFarmacie() in scripts/ingest-light.mjs). Quasi
+  // sempre VUOTO: verificato dal vivo sul dataset reale che, in un
+  // momento qualunque della giornata, solo una manciata di farmacie su
+  // 417 ha già una fascia di domani pubblicata (il resto compare più
+  // avanti nella stessa giornata, mano a mano che la Regione aggiorna il
+  // dato) — vedi diTurnoDomani() sotto e la nota in FarmaciePage.tsx su
+  // come questo viene comunicato in UI, mai nascosto.
+  orariDomani: FasciaOraria[];
 };
 
 export type FarmacieProvincia = { totale: number; farmacie: VoceFarmacia[] };
@@ -40,6 +50,43 @@ export type SnapshotFarmacie = {
 
 export function diTurnoOggi(f: VoceFarmacia): boolean {
   return f.orariOggi.some((o) => o.tipo === "turno");
+}
+
+// "Domani" (31/12/2026) — stessa logica di diTurnoOggi(), sul campo
+// orariDomani invece di orariOggi. Vedi la nota su quel campo per i
+// limiti di completezza del dato: una farmacia "di turno domani" qui
+// è certamente corretta quando risulta tale (il dato non viene mai
+// inventato), ma l'ASSENZA di una farmacia da questo elenco non
+// significa necessariamente "non è di turno domani" — può solo
+// significare "la Regione non l'ha ancora pubblicato".
+export function diTurnoDomani(f: VoceFarmacia): boolean {
+  return f.orariDomani.some((o) => o.tipo === "turno");
+}
+
+// Data di domani da una data "YYYY-MM-DD" già in Europe/Rome (stessa
+// convenzione di prossimaDomenicaEuropeRome() sopra: una data pura va
+// trattata come UTC mezzanotte, nessun fuso da applicare una seconda
+// volta).
+export function domaniIso(oggiIso: string): string {
+  const d = new Date(`${oggiIso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+// Usata da FarmaciePage.tsx per mostrare le fasce del giorno selezionato
+// (oggi/domani) con lo STESSO codice di rendering/mappa già esistente,
+// che legge `orariOggi` — invece di duplicare la UI per i due giorni,
+// qui si restituisce una copia delle farmacie con `orariOggi` sostituito
+// dalle fasce del giorno scelto. Effetto collaterale voluto e corretto:
+// statoApertura() confronta sempre le fasce con la data di OGGI reale
+// (orologio del visitatore) — per una farmacia mostrata nella vista
+// "domani", le sue fasce sono datate domani, quindi statoApertura()
+// restituisce sempre "sconosciuto" (nessun pallino aperta/chiusa), che è
+// esattamente la risposta onesta: non si può sapere se una farmacia è
+// aperta "adesso" in un giorno che non è ancora iniziato.
+export function conOrariDelGiorno(farmacie: VoceFarmacia[], giorno: "oggi" | "domani"): VoceFarmacia[] {
+  if (giorno === "oggi") return farmacie;
+  return farmacie.map((f) => ({ ...f, orariOggi: f.orariDomani }));
 }
 
 // "Aperta domenica" (20/12/2026, richiesto dall'utente): a differenza di
