@@ -25,6 +25,7 @@ Post attivi:
 | `meteo-mattino` | 07:30 (finestra fino alle 10:30) | Previsioni OSMER di oggi, mappa con icone per zona, min/max pianura e costa, PM10 di ieri |
 | `meteo-domani` | 19:30 (finestra fino alle 22:30) | "Domani in FVG": previsioni OSMER del giorno dopo, mappa con icone per zona, min/max pianura e costa (senza PM10) |
 | `eventi-oggi` | 12:00 (finestra fino alle 15:00) | "Eventi di oggi": **carosello** con una card per provincia (Trieste, Gorizia, Udine, Pordenone), fino a 6 eventi per card (prima quelli con un orario), dallo snapshot `eventi:turismofvg` → `oggi`. Province senza eventi saltate; nessuna immagine degli eventi (foto di terzi) |
+| `farmacie-turno` | **domeniche e festivi nazionali** alle 09:00 (finestra fino alle 12:00) | "Farmacie di turno": carosello con le card per provincia (7 farmacie per card, le province con più farmacie occupano più card, max 10 card), con orari e telefono. Dati letti direttamente dal dataset regionale (dati.friuliveneziagiulia.it), non dallo snapshot. Non può uscire la sera prima: il dataset contiene solo i turni del giorno in corso e si aggiorna verso l'1 di notte (verificato il 31/12/2026). Festività in `lib/social/festivi.ts` (Pasqua calcolata; patroni locali esclusi). Nei giorni feriali il sito risponde `salta: true` e lo script non fa nulla |
 
 Post a evento (dal 27/12/2026):
 
