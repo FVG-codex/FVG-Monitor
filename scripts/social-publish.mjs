@@ -58,6 +58,16 @@ const PROGRAMMA = [
     finestraOre: 3,
     piattaforme: ["telegram", "facebook", "instagram", "whatsapp"],
   },
+  // 31/12/2026 — farmacie di turno: solo la domenica e nei festivi
+  // nazionali (lo decide il sito: negli altri giorni risponde salta: true).
+  // Alle 9 e non il sabato sera: il dataset regionale contiene solo i
+  // turni del giorno in corso e si aggiorna verso l'1 di notte.
+  {
+    tipo: "farmacie-turno",
+    ora: "09:00",
+    finestraOre: 3,
+    piattaforme: ["telegram", "facebook", "instagram", "whatsapp"],
+  },
   // 27/12/2026 — previsioni del giorno dopo, avviato da cron-job.org alle 19:30
   {
     tipo: "meteo-domani",
@@ -462,12 +472,14 @@ function piattaformeAttive(elenco, etichetta) {
     });
 }
 
-/** Anteprima: card + i 4 testi solo nella chat privata, niente registro. */
-async function inviaAnteprima(id, tipo, query) {
+/** Anteprima: card + i 4 testi solo nella chat privata, niente registro.
+ *  `anteprima=1` chiede al sito di ignorare il calendario del post. */
+async function inviaAnteprima(id, tipo, queryBase) {
+  const query = `${queryBase}&anteprima=1`;
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_ADMIN_CHAT_ID) throw new Error("Anteprima: servono TELEGRAM_BOT_TOKEN e TELEGRAM_ADMIN_CHAT_ID");
   const contenuto = await caricaContenuto(tipo, query);
   if (!contenuto.pronto) {
-    await avvisaAdmin(`👀 Anteprima ${id}: dati non pronti — ${contenuto.motivo}`);
+    await avvisaAdmin(`👀 Anteprima ${id}: ${contenuto.salta ? "post non previsto oggi" : "dati non pronti"} — ${contenuto.motivo}`);
     return;
   }
   const jpegs = [];
@@ -500,6 +512,10 @@ async function pubblicaConRegistro({ id, tipo, giorno, attive, query, silenzioso
   }
 
   const contenuto = await caricaContenuto(tipo, query);
+  if (contenuto.salta) {
+    console.log(`${etichetta} non previsto oggi: ${contenuto.motivo}`);
+    return "salta";
+  }
   if (!contenuto.pronto) {
     console.log(`${etichetta} dati non pronti: ${contenuto.motivo}`);
     if (avvisaSeNonPronto) await avvisaAdmin(`⚠️ ${id} non pubblicato: ${contenuto.motivo}`);

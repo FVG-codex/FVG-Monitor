@@ -26,6 +26,13 @@ export type ContenutoSocial = {
   giorno: string;
   /** false = dati non ancora disponibili o troppo vecchi: lo script riproverà più tardi. */
   pronto: boolean;
+  /**
+   * true = oggi questo post non è previsto (es. farmacie di turno in un
+   * giorno feriale): lo script lo salta in silenzio, senza avvisi né
+   * tentativi. Diverso da `pronto: false`, che vuol dire "dati non ancora
+   * disponibili, riprova".
+   */
+  salta?: boolean;
   motivo?: string;
   testi: TestiPerPiattaforma;
   /**
@@ -57,7 +64,7 @@ export type GeneratoreSocial<D> = {
   /** Solo post a evento: eventi recenti candidati (ultime `finestraOre`, intensità ≥ `minimo`). */
   elencaEventi?(opzioni: { demo: boolean; finestraOre: number; minimo: number }): Promise<EventoSocial[]>;
   /** Carica i dati (da Supabase o, con demo=true, dati di esempio). */
-  caricaDati(opzioni: { demo: boolean; giorno: string; evento?: string }): Promise<D>;
+  caricaDati(opzioni: { demo: boolean; giorno: string; evento?: string; anteprima?: boolean }): Promise<D>;
   /** Testi per le piattaforme + verifica che i dati siano pronti. */
   contenuto(dati: D, opzioni: { giorno: string; urlSito: string }): ContenutoSocial;
   /** JSX della card 1080×1350 (4:5), renderizzato con next/og. */

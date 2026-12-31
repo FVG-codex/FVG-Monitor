@@ -6,6 +6,7 @@
 import { meteoDomani, meteoMattino } from "./meteoMattino";
 import { terremoto } from "./terremoto";
 import { eventiOggi } from "./eventiOggi";
+import { farmacieTurno } from "./farmacieTurno";
 import type { GeneratoreSocial } from "./tipi";
 
 export const GENERATORI: Record<string, GeneratoreSocial<any>> = {
@@ -13,6 +14,7 @@ export const GENERATORI: Record<string, GeneratoreSocial<any>> = {
   [meteoDomani.tipo]: meteoDomani,
   [terremoto.tipo]: terremoto,
   [eventiOggi.tipo]: eventiOggi,
+  [farmacieTurno.tipo]: farmacieTurno,
 };
 
 export function urlSitoPubblico(origineRichiesta: string): string {

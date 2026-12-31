@@ -30,9 +30,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ tipo
   const demo = req.nextUrl.searchParams.get("demo") === "1";
   // post a evento (es. terremoti): id dell'evento alla fonte
   const evento = req.nextUrl.searchParams.get("evento") || undefined;
+  // anteprima: ignora il calendario dei post (es. farmacie nei giorni feriali), per poter provare
+  const anteprima = req.nextUrl.searchParams.get("anteprima") === "1";
 
   try {
-    const dati = await generatore.caricaDati({ demo, giorno, evento });
+    const dati = await generatore.caricaDati({ demo, giorno, evento, anteprima });
     const contenuto = generatore.contenuto(dati, { giorno, urlSito: urlSitoPubblico(req.nextUrl.origin) });
     return NextResponse.json(contenuto, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
