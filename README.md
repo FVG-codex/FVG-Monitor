@@ -6122,6 +6122,53 @@ Actions (API pubblica, nessuna credenziale necessaria) e con gli orari
 dei Vercel Cron in `vercel.json`.
 
 
+## Post social "Il meteo di oggi" — non più identico a "Domani in FVG" della sera prima (31/12/2026)
+
+Segnalato dall'utente: "le previsioni della sera e quelle del mattino del
+giorno dopo sono uguali, ho bisogno che siano differenti in modo da non
+postare 2 cose uguali".
+
+**Causa**: `creaGeneratoreMeteo()` in `lib/social/meteoMattino.tsx` serve
+sia "Il meteo di oggi" (07:30, mostra "oggi") sia "Domani in FVG" (19:30,
+mostra "domani") — stesso generatore, cambia solo quale scadenza del
+bollettino viene letta. Alle 07:30 il bollettino "di oggi" di
+meteo.fvg.it esce quasi sempre più tardi (verso mezzogiorno), quindi si
+ricade sulla scadenza "DOMANI" del bollettino di ieri sera — la STESSA
+già usata per il post delle 19:30 del giorno prima. **Verificato dal
+vivo (31/12/2026) sui dati reali in produzione**: anche nei rari casi in
+cui il blocco "oggi" è già pubblicato, il suo testo libero può comunque
+risultare identico, parola per parola, a quello già diffuso la sera
+prima — stesso bollettino OSMER mostrato due volte su due pagine diverse
+della fonte. Non un caso raro: capita la maggior parte delle mattine.
+
+**Soluzione scelta dall'utente fra 3 proposte** (riformulare più corto /
+aggiungere solo una frase di richiamo / spostare l'orario del post):
+quando il testo scelto per "oggi" risulta identico a quello già usato
+per "domani" il giorno prima (confronto diretto sul testo, non solo "si
+è dovuto ricorrere al fallback" — copre entrambi i casi visti sopra), il
+post del mattino diventa un riepilogo più corto: temperature, icone e
+PM10 (quest'ultimo genuinamente nuovo rispetto alla sera prima) SUBITO,
+poi una sola riga ("Previsioni confermate da ieri sera, nessuna novità
+sul fronte meteo.") al posto del paragrafo intero già pubblicato.
+Quando il testo è davvero nuovo, il post resta quello completo di
+sempre — nessun cambiamento in quel caso.
+
+Nuovo campo `daIeriSera` su `Selezione` (il tipo interno di
+`selezionaGiorno()`), usato sia nei testi (`contenuto()`) sia nella
+card con mappa e in quella solo testo (`card()`/`cardConMappa()`), così
+anche l'immagine allegata al post cambia, non solo la didascalia.
+
+**Verificato**: `npx tsc --noEmit` e `npx next build` completi, più uno
+script Node a parte (`tsx`) che importa `meteoMattino`/`meteoDomani` e
+chiama `contenuto()` con i dati REALI del bollettino in produzione quel
+giorno (letti direttamente da Supabase con la chiave anonima pubblica,
+stessa tecnica delle sessioni precedenti) — confermato che il post delle
+19:30 di ieri sera e quello delle 07:30 di stamattina userebbero davvero
+lo stesso identico paragrafo, e che col fix il post del mattino diventa
+il riepilogo corto; verificato anche con un secondo bollettino di prova
+(testo "oggi" reso volutamente diverso) che in quel caso il post resta
+quello completo, invariato.
+
 ## Descrizione meteo generata da noi, non copiata da OSMER (30/12/2026)
 
 Richiesta esplicita dell'utente: "mi piacerebbe che la descrizione meteo

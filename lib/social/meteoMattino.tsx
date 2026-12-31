@@ -71,6 +71,20 @@ type Selezione = {
   costa: { tmin: string | null; tmax: string | null };
   /** Icona per capoluogo, null se il bollettino non ha il dettaglio per zona. */
   icone: Partial<Record<PuntoMappa, IconaMeteo>> | null;
+  /**
+   * true SOLO per il post del mattino (31/12/2026, segnalato dall'utente:
+   * "le previsioni della sera e quelle del mattino del giorno dopo sono
+   * uguali"): il bollettino "di oggi" di meteo.fvg.it esce di solito
+   * verso mezzogiorno, quindi alle 07:30 (orario del post "Il meteo di
+   * oggi", vedi PROGRAMMA in scripts/social-publish.mjs) non è ancora
+   * mai disponibile — ogni mattina, senza eccezioni, si ricade sulla
+   * stessa scadenza "DOMANI" del bollettino di ieri sera già usata dal
+   * post delle 19:30 ("Domani in FVG"). `true` quando è successo questo
+   * (non un caso raro): il chiamante lo usa per scrivere un post più
+   * corto invece di ripetere lo stesso paragrafo già pubblicato ieri
+   * sera — vedi `contenuto()` sotto.
+   */
+  daIeriSera: boolean;
 };
 
 type Quando = "oggi" | "domani";
@@ -116,6 +130,15 @@ function selezionaGiorno(meteo: MeteoPrevisioni | null, giorno: string, quando: 
     pianura: { tmin: s.per_citta.udine?.tmin ?? null, tmax: s.per_citta.udine?.tmax ?? null },
     costa: { tmin: s.per_citta.trieste?.tmin ?? null, tmax: s.per_citta.trieste?.tmax ?? null },
     icone,
+    // Non basta controllare "abbiamo usato la scadenza DOMANI di ieri"
+    // (s === domaniDiIeri): verificato dal vivo il 31/12/2026 che anche
+    // quando il blocco "oggi" dell'HTML è già pubblicato (quindi s === oggi,
+    // non il fallback), il suo testo libero può essere IDENTICO, parola
+    // per parola, a quello della scadenza "DOMANI" già pubblicata ieri
+    // sera — stesso identico bollettino OSMER, solo mostrato due volte in
+    // due pagine diverse del sito sorgente. Confronto diretto sul testo:
+    // cattura entrambi i casi.
+    daIeriSera: quando === "oggi" && Boolean(domaniDiIeri?.regione_testo) && domaniDiIeri!.regione_testo === s.regione_testo,
   };
 }
 
@@ -304,7 +327,12 @@ function cardConMappa(
   const H = Math.round(altezzaVB * scala);
   const ICONA = 104;
   // senza la riga PM10 (post della sera) c'è spazio per un testo più lungo
-  const testo = troncaTesto(sel.testo, pm.length > 0 ? 230 : 330);
+  // Mattino senza bollettino "di oggi" ancora pubblicato (31/12/2026, vedi
+  // `daIeriSera` sopra): stessa frase corta usata in `contenuto()`, non il
+  // paragrafo intero già mostrato nella card di ieri sera.
+  const testo = sel.daIeriSera
+    ? "Previsioni confermate da ieri sera, nessuna novità sul fronte meteo."
+    : troncaTesto(sel.testo, pm.length > 0 ? 230 : 330);
 
   const boxTemp = (etichetta: string, t: { tmin: string | null; tmax: string | null }) => (
     <div
@@ -520,7 +548,6 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
 
     const data = dataEstesa(mostrato);
     const url = `${urlSito}/meteo`;
-    const testo = troncaTesto(sel.testo, 520);
     const temp = [
       `🌡️ Pianura: min ${gradi(sel.pianura.tmin)} · max ${gradi(sel.pianura.tmax)}`,
       `🌊 Costa: min ${gradi(sel.costa.tmin)} · max ${gradi(sel.costa.tmax)}`,
@@ -533,41 +560,34 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
     const fonti = pm.length > 0 ? "Fonti: OSMER – ARPA FVG, ARPA FVG" : "Fonte: OSMER – ARPA FVG";
     const icone = rigaIcone(sel);
 
+    // Post del mattino quando il bollettino "di oggi" non è ancora uscito
+    // (31/12/2026, segnalato dall'utente: la sera prima si era già
+    // pubblicata la stessa identica previsione — vedi `daIeriSera` sopra):
+    // invece di ripetere lo stesso paragrafo, un recap più corto con
+    // temperature/icone/PM10 SUBITO (quello che cambia davvero rispetto a
+    // ieri sera — il PM10 in particolare è un dato nuovo, di ieri) e una
+    // sola riga che segnala che la previsione testuale è la stessa già
+    // diffusa ieri sera, invece del paragrafo intero duplicato.
+    const corpo = sel.daIeriSera
+      ? [...(icone ? [icone] : []), ...temp, ...(rigaPm ? [rigaPm] : []), "", "Previsioni confermate da ieri sera, nessuna novità sul fronte meteo."]
+      : [troncaTesto(sel.testo, 520), "", ...(icone ? [icone] : []), ...temp, ...(rigaPm ? [rigaPm] : [])];
+
     const telegram = [
       `<b>${o.emoji} ${o.titoloPost}</b>`,
       `<i>${escapeHtml(data)}</i>`,
       "",
-      escapeHtml(testo),
-      "",
-      ...(icone ? [icone] : []),
-      ...temp,
-      ...(rigaPm ? ["", escapeHtml(rigaPm)] : []),
+      ...corpo.map((riga) => escapeHtml(riga)),
       "",
       `👉 <a href="${url}">Tutti i dati su FVG Monitor</a>`,
       `<i>${fonti}</i>`,
     ].join("\n");
 
-    const facebook = [
-      `${o.emoji} ${o.titoloPost} — ${data}`,
-      "",
-      testo,
-      "",
-      ...(icone ? [icone] : []),
-      ...temp,
-      ...(rigaPm ? ["", rigaPm] : []),
-      "",
-      `👉 Tutti i dati: ${url}`,
-      fonti,
-    ].join("\n");
+    const facebook = [`${o.emoji} ${o.titoloPost} — ${data}`, "", ...corpo, "", `👉 Tutti i dati: ${url}`, fonti].join("\n");
 
     const instagram = [
       `${o.emoji} ${o.titoloPost} — ${data}`,
       "",
-      testo,
-      "",
-      ...(icone ? [icone] : []),
-      ...temp,
-      ...(rigaPm ? ["", rigaPm] : []),
+      ...corpo,
       "",
       "👉 Tutti i dati su FVG Monitor: link in bio",
       fonti,
@@ -575,19 +595,7 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
       o.hashtag,
     ].join("\n");
 
-    const whatsapp = [
-      `*${o.emoji} ${o.titoloPost}*`,
-      `_${data}_`,
-      "",
-      testo,
-      "",
-      ...(icone ? [icone] : []),
-      ...temp,
-      ...(rigaPm ? ["", rigaPm] : []),
-      "",
-      `👉 ${url}`,
-      `_${fonti}_`,
-    ].join("\n");
+    const whatsapp = [`*${o.emoji} ${o.titoloPost}*`, `_${data}_`, "", ...corpo, "", `👉 ${url}`, `_${fonti}_`].join("\n");
 
     return { tipo: this.tipo, giorno, pronto: true, testi: { telegram, facebook, instagram, whatsapp } };
   },
@@ -600,7 +608,11 @@ function creaGeneratoreMeteo(o: OpzioniMeteo): GeneratoreSocial<DatiMeteoMattino
     // Con il dettaglio per zona: card con la mappa. Altrimenti (es. solo il
     // testo "OGGI" dall'HTML) la versione solo testo + temperature.
     if (sel?.icone) return cardConMappa(sel, pm, soglia, giorno, o.titoloCard);
-    const testo = sel ? troncaTesto(sel.testo, 330) : "Previsioni non ancora disponibili.";
+    const testo = !sel
+      ? "Previsioni non ancora disponibili."
+      : sel.daIeriSera
+        ? "Previsioni confermate da ieri sera, nessuna novità sul fronte meteo."
+        : troncaTesto(sel.testo, 330);
 
     const boxTemp = (etichetta: string, t: { tmin: string | null; tmax: string | null }) => (
       <div

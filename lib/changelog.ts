@@ -21,6 +21,13 @@ export type VoceChangelog = {
 
 export const CHANGELOG: VoceChangelog[] = [
   {
+    data: "31/12/2026",
+    titolo: "Il post social del mattino non ripete più la previsione già pubblicata la sera prima",
+    dettagli: [
+      "\"Il meteo di oggi\" (07:30) a volte mostrava, parola per parola, la stessa previsione già pubblicata la sera prima da \"Domani in FVG\" (19:30) — il bollettino di quell'ora non è ancora aggiornato. Ora, quando succede, il post del mattino diventa un riepilogo più corto (temperature, icone, qualità dell'aria) invece di ripetere lo stesso testo.",
+    ],
+  },
+  {
     data: "30/12/2026",
     titolo: "La descrizione del meteo nel pannello non è più copiata da OSMER",
     dettagli: [
