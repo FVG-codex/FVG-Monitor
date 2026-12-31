@@ -12745,6 +12745,145 @@ async function ingestEconomiaDisoccupazione() {
 }
 
 // ---------------------------------------------------------------------
+// ECONOMIA — tasso di occupazione trimestrale FVG (31/12/2026). Stessa
+// famiglia di API della disoccupazione qui sopra (stesso portale SDMX
+// ISTAT, stessa area ITD4), dataflow "sorella": IT1:150_915 "Tasso di
+// occupazione" (DSD DCCV_TAXOCCU1, dimensioni verificate via
+// /datastructure, query reale contro l'API prima di scrivere questa
+// funzione — stesso metodo usato per la disoccupazione):
+//   FREQ.REF_AREA.DATA_TYPE.SEX.AGE.EDU_LEV_HIGHEST.CITIZENSHIP
+// (7 dimensioni nella key: a differenza di DCCV_TAXDISOCCU1 non c'è
+// DURATION_UNEMPLOYMENT, non applicabile qui). Query: Q (trimestrale) .
+// ITD4 (FVG) . EMP_R (tasso di occupazione) . 9 (sesso: totale) .
+// Y15-64 (età 15-64 — NON 15-74 come la disoccupazione: è la fascia
+// standard usata per il tasso di occupazione, verificata nel codelist
+// CL_TIPO_DATO_FOL dove EMP_R è distinto da EMP_R_Y25-64) . 99 (istruzione:
+// totale) . TOTAL (cittadinanza: totale).
+async function ingestEconomiaOccupazione() {
+  const annoInizio = new Date().getFullYear() - 3;
+  const url =
+    `https://esploradati.istat.it/SDMXWS/rest/data/IT1,150_915,1.0/` +
+    `Q.ITD4.EMP_R.9.Y15-64.99.TOTAL?startPeriod=${annoInizio}`;
+
+  const res = await fetchConRetry(url);
+  if (!res.ok) {
+    console.warn(`ISTAT occupazione FVG non disponibile (HTTP ${res.status})`);
+    return;
+  }
+
+  const parsed = xml.parse(await res.text());
+  const dataset = parsed?.["message:GenericData"]?.["message:DataSet"];
+  let serie = dataset?.["generic:Series"];
+  if (!serie) {
+    console.warn("ISTAT occupazione FVG: nessuna serie nella risposta (formato cambiato?)");
+    return;
+  }
+  if (Array.isArray(serie)) serie = serie[0];
+
+  let obsList = serie["generic:Obs"];
+  if (!obsList) obsList = [];
+  if (!Array.isArray(obsList)) obsList = [obsList];
+
+  const trimestri = obsList
+    .map((o) => ({
+      periodo: o["generic:ObsDimension"]["@_value"],
+      valore: parseFloat(o["generic:ObsValue"]["@_value"]),
+    }))
+    .filter((t) => t.periodo && Number.isFinite(t.valore))
+    .sort((a, b) => a.periodo.localeCompare(b.periodo));
+
+  if (trimestri.length === 0) {
+    console.warn("ISTAT occupazione FVG: nessun trimestre valido estratto");
+    return;
+  }
+
+  await upsertSnapshot("economia:occupazione-fvg", "economia", null, {
+    trimestri,
+    fonte: "ISTAT — Tasso di occupazione, dataflow 150_915",
+    aggiornato_al: new Date().toISOString(),
+  });
+  console.log(`Occupazione FVG aggiornata: ${trimestri.length} trimestri, ultimo ${trimestri[trimestri.length - 1].periodo}`);
+}
+
+// ---------------------------------------------------------------------
+// ECONOMIA — prezzi al consumo (inflazione) FVG, mensile (31/12/2026).
+// Dataflow IT1:167_745_DF_DCSP_NIC1B2025_1 "NIC" (indice nazionale dei
+// prezzi al consumo, base 2025=100) — unico indicatore mensile tra
+// quelli di questa sezione, utile proprio perché aggiorna molto più
+// spesso di disoccupazione/occupazione (trimestrali). DSD DCSP_NIC1B2025,
+// dimensioni verificate via /datastructure e query reale contro l'API:
+//   FREQ.REF_AREA.DATA_TYPE.MEASURE.ECOICOP_2
+// Query: M (mensile) . ITD4 (FVG — stesso codice usato per
+// disoccupazione/occupazione: ATTENZIONE, il codice "ITH4" che compare
+// in alcuni esempi pubblici per altre regioni NON è quello giusto per
+// il FVG in questo codelist, verificato contro CL_ITTER107: resta ITD4
+// come altrove in questo sito) . 85 (tipo dato: NIC base 2025) . 00
+// (ECOICOP_2: indice generale, tutte le voci) — e due MEASURE distinte,
+// prese con due chiamate separate e unite per periodo: 4 (indice,
+// 2025=100) e 7 (variazione percentuale tendenziale, cioè sullo stesso
+// mese dell'anno precedente — il numero che la stampa chiama
+// "inflazione"). Nota: questa serie (base 2025) parte da gennaio 2026,
+// non esiste storico precedente — `startPeriod` qui serve solo a
+// restare larghi, non riflette anni di storico realmente disponibili
+// come per disoccupazione/occupazione.
+async function ingestEconomiaPrezzi() {
+  const oraUtc = new Date();
+  const dueAnniFa = new Date(Date.UTC(oraUtc.getUTCFullYear() - 2, oraUtc.getUTCMonth(), 1));
+  const startPeriod = `${dueAnniFa.getUTCFullYear()}-${String(dueAnniFa.getUTCMonth() + 1).padStart(2, "0")}`;
+
+  async function serieNic(measure) {
+    const url =
+      `https://esploradati.istat.it/SDMXWS/rest/data/IT1,167_745_DF_DCSP_NIC1B2025_1,1.0/` +
+      `M.ITD4.85.${measure}.00?startPeriod=${startPeriod}`;
+    const res = await fetchConRetry(url);
+    if (!res.ok) return null;
+    const parsed = xml.parse(await res.text());
+    const dataset = parsed?.["message:GenericData"]?.["message:DataSet"];
+    let serie = dataset?.["generic:Series"];
+    if (!serie) return null;
+    if (Array.isArray(serie)) serie = serie[0];
+    let obsList = serie["generic:Obs"];
+    if (!obsList) obsList = [];
+    if (!Array.isArray(obsList)) obsList = [obsList];
+    const mappa = new Map();
+    for (const o of obsList) {
+      const periodo = o["generic:ObsDimension"]?.["@_value"];
+      const valore = parseFloat(o["generic:ObsValue"]?.["@_value"]);
+      if (periodo && Number.isFinite(valore)) mappa.set(periodo, valore);
+    }
+    return mappa;
+  }
+
+  const [indici, variazioni] = await Promise.all([serieNic(4), serieNic(7)]);
+  if (!indici && !variazioni) {
+    console.warn("ISTAT prezzi al consumo FVG: nessuna serie disponibile (formato cambiato?)");
+    return;
+  }
+
+  const periodi = new Set([...(indici?.keys() ?? []), ...(variazioni?.keys() ?? [])]);
+  const mesi = [...periodi]
+    .map((periodo) => ({
+      periodo,
+      indice: indici?.get(periodo) ?? null,
+      variazioneAnnua: variazioni?.get(periodo) ?? null,
+    }))
+    .filter((m) => m.indice !== null || m.variazioneAnnua !== null)
+    .sort((a, b) => a.periodo.localeCompare(b.periodo));
+
+  if (mesi.length === 0) {
+    console.warn("ISTAT prezzi al consumo FVG: nessun mese valido estratto");
+    return;
+  }
+
+  await upsertSnapshot("economia:prezzi-fvg", "economia", null, {
+    mesi,
+    fonte: "ISTAT — Prezzi al consumo (NIC, base 2025=100), dataflow 167_745_DF_DCSP_NIC1B2025_1",
+    aggiornato_al: new Date().toISOString(),
+  });
+  console.log(`Prezzi al consumo FVG aggiornati: ${mesi.length} mesi, ultimo ${mesi[mesi.length - 1].periodo}`);
+}
+
+// ---------------------------------------------------------------------
 // PISTE CICLABILI — dataset Socrata "Piste Ciclabili" (7eat-pecq) su
 // dati.friuliveneziagiulia.it. Ricognizione fatta il 27/08/2026 su dati
 // reali (WebFetch su righe/metadata/query di raggruppamento) prima di
@@ -13729,6 +13868,8 @@ async function main() {
     ["terremoti", ingestTerremoti()],
     ["colonnine-elettriche", ingestColonnineElettriche()],
     ["economia-disoccupazione", ingestEconomiaDisoccupazione()],
+    ["economia-occupazione", ingestEconomiaOccupazione()],
+    ["economia-prezzi", ingestEconomiaPrezzi()],
     ["piste-ciclabili", ingestPisteCiclabili()],
     ["piste-ciclabili-2020", ingestCiclovie2020()],
     ...TURISMOFVG_BIKE_SERIE.map((serie) => [

@@ -66,13 +66,19 @@
     "autobus": "Avtobusi"
   },
   "economia": {
-    "descrizione": "Gospodarski kazalniki za Friuli Venezia Giulia — vir: ISTAT (Istituto Nazionale di Statistica), četrtletni podatki",
+    "descrizione": "Gospodarski kazalniki za Friuli Venezia Giulia — vir: ISTAT (Istituto Nazionale di Statistica), četrtletni in mesečni podatki",
     "disoccupazione": "Brezposelnost",
+    "occupazione": "Zaposlenost",
     "istatLink": "ISTAT — Raziščite podatke →",
     "etichettaTrimestre": "Q{trim} {anno}",
     "tassoDisoccupazioneSottotitolo": "Stopnja brezposelnosti, {trimestre} — Friuli Venezia Giulia, starost 15-74 let",
+    "tassoOccupazioneSottotitolo": "Stopnja zaposlenosti, {trimestre} — Friuli Venezia Giulia, starost 15-64 let",
     "ultimiTrimestri": "Zadnja četrtletja",
-    "puntiTrimestrePrecedente": "točk glede na prejšnje četrtletje"
+    "puntiTrimestrePrecedente": "točk glede na prejšnje četrtletje",
+    "prezzi": "Cene življenjskih potrebščin",
+    "prezziSottotitolo": "Inflacija (medletna sprememba), {mese} — Friuli Venezia Giulia",
+    "ultimiMesi": "Zadnji meseci",
+    "puntiMesePrecedente": "točk glede na prejšnji mesec"
   },
   "changelogPage": {
     "titolo": "Dnevnik sprememb",

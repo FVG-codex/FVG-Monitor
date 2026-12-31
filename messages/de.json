@@ -66,13 +66,19 @@
     "autobus": "Busse"
   },
   "economia": {
-    "descrizione": "Wirtschaftsindikatoren für Friuli Venezia Giulia — Quelle: ISTAT (Istituto Nazionale di Statistica), vierteljährliche Daten",
+    "descrizione": "Wirtschaftsindikatoren für Friuli Venezia Giulia — Quelle: ISTAT (Istituto Nazionale di Statistica), vierteljährliche und monatliche Daten",
     "disoccupazione": "Arbeitslosigkeit",
+    "occupazione": "Beschäftigung",
     "istatLink": "ISTAT — Daten erkunden →",
     "etichettaTrimestre": "Q{trim} {anno}",
     "tassoDisoccupazioneSottotitolo": "Arbeitslosenquote, {trimestre} — Friuli Venezia Giulia, 15-74 Jahre",
+    "tassoOccupazioneSottotitolo": "Beschäftigungsquote, {trimestre} — Friuli Venezia Giulia, 15-64 Jahre",
     "ultimiTrimestri": "Letzte Quartale",
-    "puntiTrimestrePrecedente": "Punkte ggü. Vorquartal"
+    "puntiTrimestrePrecedente": "Punkte ggü. Vorquartal",
+    "prezzi": "Verbraucherpreise",
+    "prezziSottotitolo": "Inflation (Veränderung gegenüber Vorjahr), {mese} — Friuli Venezia Giulia",
+    "ultimiMesi": "Letzte Monate",
+    "puntiMesePrecedente": "Punkte ggü. Vormonat"
   },
   "changelogPage": {
     "titolo": "Änderungsprotokoll",

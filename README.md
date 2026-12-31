@@ -6324,6 +6324,72 @@ di sola build, non raggiungibile da una richiesta reale, risolvibile
 solo passando a Next 16, prematuro per ora). Da ricontrollare
 periodicamente con `npm audit`.
 
+## Economia — Occupazione e Prezzi al consumo, due nuovi indicatori (31/12/2026)
+
+Seguito diretto della ricognizione fatta durante il controllo di
+sicurezza dello stesso giorno (vedi sezione sopra): l'utente ha chiesto
+quali altri dati economici si potessero aggiungere alla sezione
+Economia (finora un solo indicatore, la disoccupazione trimestrale).
+Ricognizione fatta sulle API SDMX di ISTAT (stessa fonte già in uso),
+verificando con query reali — non solo i nomi dei dataflow — prima di
+scrivere codice, stesso metodo già usato per la disoccupazione.
+
+**Tasso di occupazione** — dataflow ISTAT `IT1,150_915,1.0` ("Tasso di
+occupazione", DSD `DCCV_TAXOCCU1`), la "sorella" diretta del dataflow
+già usato per la disoccupazione (`151_914`, DSD `DCCV_TAXDISOCCU1`).
+Stessa area (ITD4 = Friuli Venezia Giulia), stessa cadenza trimestrale,
+stesso formato di risposta — codice quasi identico a
+`ingestEconomiaDisoccupazione()`. Unica differenza di rilievo: l'età di
+riferimento è 15-64 (non 15-74 come la disoccupazione), la fascia
+standard per questo indicatore — verificato nel codelist
+`CL_TIPO_DATO_FOL` dove `EMP_R` (tasso di occupazione headline) è
+distinto da `EMP_R_Y25-64`. Query verificata con dati reali prima di
+scrivere il codice: FVG al 69-71% circa nei trimestri 2024-2026.
+
+**Prezzi al consumo (inflazione)** — dataflow ISTAT
+`IT1,167_745_DF_DCSP_NIC1B2025_1,1.0` (NIC, base 2025=100, DSD
+`DCSP_NIC1B2025`). Primo indicatore **mensile** di questa sezione (gli
+altri due sono trimestrali). Mostriamo la variazione percentuale
+tendenziale annua (stesso mese dell'anno precedente — il numero che la
+stampa chiama "inflazione"), non l'indice puro, perché più leggibile;
+l'indice (2025=100) viene comunque salvato nello snapshot per un uso
+futuro. **Attenzione per chi riprende**: il codice territoriale del FVG
+in questo dataflow resta `ITD4` (verificato nel codelist `CL_ITTER107`
+usato da questo DSD) — alcuni esempi pubblici di questo stesso dataflow
+per altre regioni mostrano codici come `ITC4` (Lombardia) che possono
+far pensare, per analogia, a un ipotetico `ITH4` per il FVG: **non è
+così**, verificato con una query reale che `ITH4` non restituisce nulla
+di utile mentre `ITD4` sì (stesso codice già in uso per
+disoccupazione/occupazione). La serie NIC base 2025 parte da gennaio
+2026: non esiste storico precedente, a differenza degli altri due
+indicatori che conservano ~3 anni. Dati reali verificati prima di
+scrivere il codice: inflazione FVG da +0,8% (gennaio 2026) a +5,1%
+(novembre 2026).
+
+Entrambi aggiunti come nuovi pannelli nella stessa griglia della pagina
+Economia (`components/EconomiaOccupazionePanel.tsx`,
+`components/EconomiaPrezziPanel.tsx`, mirror diretto di
+`EconomiaDisoccupazionePanel.tsx`), nuovi snapshot Supabase separati
+(`economia:occupazione-fvg`, `economia:prezzi-fvg`) per non tornare a
+rileggere/riformattare quello della disoccupazione, nuove chiavi di
+traduzione in tutte e 5 le lingue del sito.
+
+Una nota sul colore della freccia di variazione: nel pannello
+Occupazione è invertito rispetto alla Disoccupazione (qui salire è una
+buona notizia, quindi ▲ verde/▼ rosso, il contrario di lì); nel
+pannello Prezzi la freccia resta neutra (nessun verde/rosso) perché
+un'inflazione che accelera o rallenta non è un giudizio di "bene/male"
+netto come un tasso di disoccupazione che sale o scende.
+
+**Non verificato, segnalato come possibile sviluppo futuro** (emerso
+dalla stessa ricognizione, non richiesto in questa consegna): PIL
+regionale (ISTAT "Conti economici territoriali", solo annuale e con 1-2
+anni di ritardo) e commercio estero regionale (dataflow
+`IT1,DF_DCSE_CPA_ATECO2007_COE_A_Q_CONJ_REG,1.0`, trimestrale,
+export/import per settore e paese di destinazione — trovato ma non
+ancora verificato con una query reale per il codice FVG in questo
+specifico dataflow).
+
 ## Idee future (annotate, non richieste esplicitamente per l'implementazione)
 
 - **Strutture ricettive — implementate il 26/08/2026** (vedi sezioni dedicate sopra): hub + 8 pagine, arricchimento contatti da OpenStreetMap lo stesso giorno, poi scraping incrementale turismofvg.it per gli Agriturismi (sempre 26/08/2026, vedi "Agriturismi — scraping incrementale turismofvg.it" sopra per i dettagli — DevTools fornito dall'utente, stesso metodo già servito per Tennis/Sci/Autobus). **Prossimo passo su questo modulo**: estendere lo scraping turismofvg.it alle altre 7 categorie (B&B, Affittacamere, Campeggi, Alberghi Diffusi, Sociali, Marina, Rifugi) — richiede prima di verificare che URL/etichette HTML siano gli stessi osservati per Agriturismi (non garantito), idealmente con un altro campione reale fornito dall'utente per categoria prima di aggiungerla a `TURISMOFVG_CATEGORIE`.

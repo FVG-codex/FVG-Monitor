@@ -66,13 +66,19 @@
     "autobus": "Buses"
   },
   "economia": {
-    "descrizione": "Economic indicators for Friuli Venezia Giulia — source: ISTAT (Istituto Nazionale di Statistica), quarterly data",
+    "descrizione": "Economic indicators for Friuli Venezia Giulia — source: ISTAT (Istituto Nazionale di Statistica), quarterly and monthly data",
     "disoccupazione": "Unemployment",
+    "occupazione": "Employment",
     "istatLink": "ISTAT — Explore data →",
     "etichettaTrimestre": "Q{trim} {anno}",
     "tassoDisoccupazioneSottotitolo": "Unemployment rate, {trimestre} — Friuli Venezia Giulia, ages 15-74",
+    "tassoOccupazioneSottotitolo": "Employment rate, {trimestre} — Friuli Venezia Giulia, ages 15-64",
     "ultimiTrimestri": "Latest quarters",
-    "puntiTrimestrePrecedente": "points vs. previous quarter"
+    "puntiTrimestrePrecedente": "points vs. previous quarter",
+    "prezzi": "Consumer prices",
+    "prezziSottotitolo": "Inflation (year-on-year change), {mese} — Friuli Venezia Giulia",
+    "ultimiMesi": "Latest months",
+    "puntiMesePrecedente": "points vs. previous month"
   },
   "changelogPage": {
     "titolo": "Changelog",

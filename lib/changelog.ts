@@ -22,6 +22,13 @@ export type VoceChangelog = {
 export const CHANGELOG: VoceChangelog[] = [
   {
     data: "31/12/2026",
+    titolo: "Economia: due nuovi indicatori — Occupazione e Prezzi al consumo",
+    dettagli: [
+      "La sezione Economia aveva un solo indicatore (disoccupazione trimestrale). Aggiunti il tasso di occupazione (stessa fonte ISTAT, trimestrale) e i prezzi al consumo/inflazione (ISTAT, mensile — il primo dato di questa sezione ad aggiornarsi più spesso di 4 volte l'anno).",
+    ],
+  },
+  {
+    data: "31/12/2026",
     titolo: "Aggiornamento di sicurezza: Next.js 14 → 15",
     dettagli: [
       "La versione di Next.js usata dal sito era ferma a 14.2.35 (l'ultima della sua serie, che non riceve più correzioni) e aveva accumulato diverse vulnerabilità note, incluse alcune critiche nell'ottimizzazione delle immagini — non sfruttabili su questo sito perché non usa quella funzione, ma da chiudere comunque. Aggiornato a Next.js 15.5.31 (e React 19): nessun cambiamento visibile per chi usa il sito, solo codice più sicuro e aggiornato sotto al cofano.",

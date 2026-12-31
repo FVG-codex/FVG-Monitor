@@ -66,13 +66,19 @@
     "autobus": "Autobus"
   },
   "economia": {
-    "descrizione": "Indicatori economici del Friuli Venezia Giulia — fonte: ISTAT (Istituto Nazionale di Statistica), dati trimestrali",
+    "descrizione": "Indicatori economici del Friuli Venezia Giulia — fonte: ISTAT (Istituto Nazionale di Statistica), dati trimestrali e mensili",
     "disoccupazione": "Disoccupazione",
+    "occupazione": "Occupazione",
     "istatLink": "ISTAT — Esplora dati →",
     "etichettaTrimestre": "{trim}° trim. {anno}",
     "tassoDisoccupazioneSottotitolo": "Tasso di disoccupazione, {trimestre} — Friuli Venezia Giulia, 15-74 anni",
+    "tassoOccupazioneSottotitolo": "Tasso di occupazione, {trimestre} — Friuli Venezia Giulia, 15-64 anni",
     "ultimiTrimestri": "Ultimi trimestri",
-    "puntiTrimestrePrecedente": "punti sul trimestre prec."
+    "puntiTrimestrePrecedente": "punti sul trimestre prec.",
+    "prezzi": "Prezzi al consumo",
+    "prezziSottotitolo": "Inflazione (variazione tendenziale annua), {mese} — Friuli Venezia Giulia",
+    "ultimiMesi": "Ultimi mesi",
+    "puntiMesePrecedente": "punti sul mese prec."
   },
   "changelogPage": {
     "titolo": "Registro modifiche",
