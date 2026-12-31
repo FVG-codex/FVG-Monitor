@@ -192,8 +192,8 @@ function normalizzaRiga(r: RigaGrezza, tipo: "partenze" | "arrivi"): Treno {
   };
 }
 
-export async function GET(_req: Request, { params }: { params: { tipo: string; stazione: string } }) {
-  const { tipo, stazione } = params;
+export async function GET(_req: Request, { params }: { params: Promise<{ tipo: string; stazione: string }> }) {
+  const { tipo, stazione } = await params;
 
   if (tipo !== "partenze" && tipo !== "arrivi") {
     return NextResponse.json({ error: "tipo non valido" }, { status: 400 });

@@ -47,9 +47,10 @@ async function caricaFont(origine: string) {
   return fontInCache;
 }
 
-export async function GET(req: NextRequest, { params }: { params: { tipo: string } }) {
-  const generatore = GENERATORI[params.tipo];
-  if (!generatore) return NextResponse.json({ errore: `Tipo sconosciuto: ${params.tipo}` }, { status: 404 });
+export async function GET(req: NextRequest, { params }: { params: Promise<{ tipo: string }> }) {
+  const { tipo } = await params;
+  const generatore = GENERATORI[tipo];
+  if (!generatore) return NextResponse.json({ errore: `Tipo sconosciuto: ${tipo}` }, { status: 404 });
 
   const giorno = req.nextUrl.searchParams.get("giorno") || giornoLocale();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(giorno)) return NextResponse.json({ errore: "giorno non valido" }, { status: 400 });

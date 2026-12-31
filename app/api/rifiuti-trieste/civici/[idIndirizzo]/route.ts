@@ -20,8 +20,8 @@ type CivicoGrezzo = {
   numeroCivico: string;
 };
 
-export async function GET(_req: Request, { params }: { params: { idIndirizzo: string } }) {
-  const { idIndirizzo } = params;
+export async function GET(_req: Request, { params }: { params: Promise<{ idIndirizzo: string }> }) {
+  const { idIndirizzo } = await params;
   if (!ID_INDIRIZZO_VALIDO.test(idIndirizzo)) {
     return NextResponse.json({ error: "idIndirizzo non valido" }, { status: 400 });
   }

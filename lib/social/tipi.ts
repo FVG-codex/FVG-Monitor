@@ -3,6 +3,11 @@
 // (lib/social/meteoMattino.ts, …). Lo script di pubblicazione
 // (scripts/social-publish.mjs) legge il JSON prodotto da queste route:
 // se si cambia la forma di ContenutoSocial va aggiornato anche lì.
+//
+// `JSX` importato esplicitamente (31/12/2026, upgrade a Next 15/React
+// 19): i tipi di React 19 non dichiarano più il namespace `JSX` come
+// ambientale globale, va importato da "react" dove serve.
+import type { JSX } from "react";
 
 export type TestiPerPiattaforma = {
   /** Didascalia Telegram in HTML (parse_mode=HTML), max 1024 caratteri. */

@@ -22,6 +22,13 @@ export type VoceChangelog = {
 export const CHANGELOG: VoceChangelog[] = [
   {
     data: "31/12/2026",
+    titolo: "Aggiornamento di sicurezza: Next.js 14 → 15",
+    dettagli: [
+      "La versione di Next.js usata dal sito era ferma a 14.2.35 (l'ultima della sua serie, che non riceve più correzioni) e aveva accumulato diverse vulnerabilità note, incluse alcune critiche nell'ottimizzazione delle immagini — non sfruttabili su questo sito perché non usa quella funzione, ma da chiudere comunque. Aggiornato a Next.js 15.5.31 (e React 19): nessun cambiamento visibile per chi usa il sito, solo codice più sicuro e aggiornato sotto al cofano.",
+    ],
+  },
+  {
+    data: "31/12/2026",
     titolo: "Il post social del mattino non ripete più la previsione già pubblicata la sera prima",
     dettagli: [
       "\"Il meteo di oggi\" (07:30) a volte mostrava, parola per parola, la stessa previsione già pubblicata la sera prima da \"Domani in FVG\" (19:30) — il bollettino di quell'ora non è ancora aggiornato. Ora, quando succede, il post del mattino diventa un riepilogo più corto (temperature, icone, qualità dell'aria) invece di ripetere lo stesso testo.",

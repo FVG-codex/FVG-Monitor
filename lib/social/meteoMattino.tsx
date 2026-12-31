@@ -16,6 +16,7 @@
 // Nessun dato real-time di stazione (vincolo delle 24h, vedi commento
 // sopra ingestMeteo()): solo previsioni e medie del giorno precedente.
 
+import type { JSX } from "react";
 import { COLORI, dataEstesa, giornoDopo, escapeHtml, leggiSnapshots, oreDa, troncaTesto } from "./comune";
 import type { ContenutoSocial, GeneratoreSocial } from "./tipi";
 import { EMOJI_METEO, GEO_BBOX, SAGOMA_BBOX, SAGOMA_FVG, SVG_METEO, type IconaMeteo } from "./risorseMappa";

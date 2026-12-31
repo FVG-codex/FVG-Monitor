@@ -6247,6 +6247,83 @@ mostrare `c.pioggia`/`c.temporale` come testo grezzo OSMER (es.
 "debole", "assente"), non tradotto nelle lingue diverse dall'italiano —
 preesistente, non toccato in questa modifica.
 
+## Aggiornamento di sicurezza — Next.js 14 → 15, React 18 → 19 (31/12/2026)
+
+Partito da una domanda dell'utente su un picco di traffico "sospetto"
+dalla Cina in Google Analytics (Utenti attivi: 231 dalla Cina contro 6
+dall'Italia nella stessa settimana, sessioni "Direct" a +1.891% mentre
+il traffico organico reale calava). Verificato che il pattern (picco di
+sessioni dirette senza referrer, pagine viste tutte normali — Eventi,
+Sanità, Farmacie, non percorsi da scansione tipo `/wp-login.php` o
+`/.env`) è coerente con crawler/bot automatici, non con un'intrusione:
+Google Analytics non è un log di sicurezza e non prova nulla da solo,
+ma non c'era alcun segnale di compromissione.
+
+Controllo più a fondo del repository (nessun file `.env` tracciato da
+git, nessuna chiave scritta a mano nel codice, `SUPABASE_SERVICE_ROLE_KEY`
+usata solo nelle route server-side, mai nel codice che arriva al
+browser — l'unica chiave esposta ai visitatori è l'anon key di
+Supabase, pubblica di proposito e protetta da RLS, verificato già in
+una sessione precedente).
+
+La cosa concreta trovata non era il traffico, ma `npm audit`:
+Next.js era fermo a 14.2.35, l'ultima versione della sua serie (non
+riceve più patch), con 14 vulnerabilità note nelle dipendenze, incluse
+3 critiche in Next.js stesso — due RCE (esecuzione di codice da remoto)
+nell'API di ottimizzazione immagini con file AVIF/SVG (non sfruttabili
+qui: il sito non usa mai `next/image` né configura `remotePatterns`/
+`dangerouslyAllowSVG` in `next.config.js`), una terza specifica per
+hosting Windows (non applicabile, il sito gira su Vercel/Linux).
+Restavano però una decina di falle alte/medie reali nella versione in
+uso (denial of service sulle Server Actions, SSRF nei rewrites, cache
+poisoning, divulgazione di endpoint interni) risolvibili solo
+aggiornando, perché la serie 14.2.x non riceve più backport di
+sicurezza.
+
+**Fatto**: aggiornato a Next.js 15.5.31 (ultima stabile) + React 19.3.1
++ react-leaflet 5.0.0 (richiede React 19; usato da tutte le mappe
+Leaflet del sito — farmacie, veterinari, dentisti, piste ciclabili,
+ecc.). Codice applicativo aggiornato dove richiesto dal salto di
+versione:
+
+- Il tipo globale `JSX` non è più ambientale in React 19 — aggiunto
+  `import type { JSX } from "react"` in `lib/social/tipi.ts` e
+  `lib/social/meteoMattino.tsx` (unici due file che lo usavano).
+- In Next.js 15 il `params` delle route API con segmenti dinamici è
+  una `Promise`, non più un oggetto sincrono — corretto in tutte le 6
+  route che ne hanno uno: `app/api/social/[tipo]/route.ts`,
+  `.../eventi/route.ts`, `.../immagine/route.tsx`,
+  `app/api/autobus/[stopCode]/route.ts`,
+  `app/api/rifiuti-trieste/civici/[idIndirizzo]/route.ts`,
+  `app/api/treni/[tipo]/[stazione]/route.ts`. Le pagine sotto
+  `app/[locale]/...` **non hanno richiesto modifiche**: usavano già
+  `params: Promise<{ locale: string }>` ovunque, scritte in modo
+  già compatibile con Next 15 fin dall'inizio.
+
+Verificato con `tsc --noEmit` pulito, `next build` completo pulito
+(tutte le route, incluse quelle API con parametri dinamici), e un
+avvio reale del server (`next start`) con chiamate di prova: pagina
+con mappa Leaflet (`/farmacie`) risponde 200, generazione reale di
+un'immagine social via `next/og` (`/api/social/meteo-mattino/immagine`)
+produce un JPEG 1080×1350 valido, le route con parametro dinamico
+estraggono correttamente il valore (verificato che l'unico errore
+rimasto in quei casi fosse il fetch verso il servizio esterno reale,
+irraggiungibile da questo ambiente di prova, non un errore di codice).
+
+**Non risolto per ora, annotato per chi riprende**: restano 12
+vulnerabilità minori nell'audit, tutte di basso impatto pratico nel
+contesto di questo sito e che richiederebbero un salto di versione
+maggiore non testato in questa sessione — `cheerio` (usato solo dentro
+`scripts/ingest-light.mjs`, uno script di scraping lato server eseguito
+da GitHub Actions, mai esposto al pubblico: la libreria dipende da una
+versione di `parse5` per cui non esiste ancora, a monte, una release
+corretta); `fast-xml-parser` (richiederebbe passare alla versione 5,
+cambiamento non banale perché è il parser del bollettino XML OSMER,
+da testare a parte con calma); il residuo `postcss`/`next` (strumento
+di sola build, non raggiungibile da una richiesta reale, risolvibile
+solo passando a Next 16, prematuro per ora). Da ricontrollare
+periodicamente con `npm audit`.
+
 ## Idee future (annotate, non richieste esplicitamente per l'implementazione)
 
 - **Strutture ricettive — implementate il 26/08/2026** (vedi sezioni dedicate sopra): hub + 8 pagine, arricchimento contatti da OpenStreetMap lo stesso giorno, poi scraping incrementale turismofvg.it per gli Agriturismi (sempre 26/08/2026, vedi "Agriturismi — scraping incrementale turismofvg.it" sopra per i dettagli — DevTools fornito dall'utente, stesso metodo già servito per Tennis/Sci/Autobus). **Prossimo passo su questo modulo**: estendere lo scraping turismofvg.it alle altre 7 categorie (B&B, Affittacamere, Campeggi, Alberghi Diffusi, Sociali, Marina, Rifugi) — richiede prima di verificare che URL/etichette HTML siano gli stessi osservati per Agriturismi (non garantito), idealmente con un altro campione reale fornito dall'utente per categoria prima di aggiungerla a `TURISMOFVG_CATEGORIE`.

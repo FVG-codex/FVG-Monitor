@@ -97,8 +97,9 @@ function normalizzaRiga(r: RigaGrezza): PassaggioAutobus {
   };
 }
 
-export async function GET(_req: Request, { params }: { params: { stopCode: string } }) {
-  const stopCode = params.stopCode?.toUpperCase();
+export async function GET(_req: Request, { params }: { params: Promise<{ stopCode: string }> }) {
+  const { stopCode: stopCodeRaw } = await params;
+  const stopCode = stopCodeRaw?.toUpperCase();
 
   if (!stopCode || !CODICE_FERMATA_VALIDO.test(stopCode)) {
     return NextResponse.json({ error: "codice fermata non valido" }, { status: 400 });

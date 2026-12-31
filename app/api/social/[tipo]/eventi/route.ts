@@ -15,10 +15,11 @@ export const runtime = "nodejs";
 import { NextRequest, NextResponse } from "next/server";
 import { GENERATORI } from "@/lib/social";
 
-export async function GET(req: NextRequest, { params }: { params: { tipo: string } }) {
-  const generatore = GENERATORI[params.tipo];
+export async function GET(req: NextRequest, { params }: { params: Promise<{ tipo: string }> }) {
+  const { tipo } = await params;
+  const generatore = GENERATORI[tipo];
   if (!generatore?.elencaEventi) {
-    return NextResponse.json({ errore: `Tipo sconosciuto o senza eventi: ${params.tipo}` }, { status: 404 });
+    return NextResponse.json({ errore: `Tipo sconosciuto o senza eventi: ${tipo}` }, { status: 404 });
   }
   const finestraOre = Math.min(Math.max(Number(req.nextUrl.searchParams.get("finestraOre") ?? 3), 0.5), 24 * 30);
   const minimo = Number(req.nextUrl.searchParams.get("minimo") ?? 0);
