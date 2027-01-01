@@ -48,8 +48,29 @@ export type SnapshotFarmacie = {
   per_provincia: Partial<Record<ProvinciaSlug, FarmacieProvincia>>;
 };
 
+// Una fascia che inizia ESATTAMENTE a mezzanotte di oggi e finisce oggi
+// stesso è la coda del turno di IERI SERA (lo stesso turno notturno,
+// spezzato in due righe dal dataset sul confine di giornata): è già
+// terminata da ore quando qualcuno guarda la pagina durante il giorno,
+// quindi non deve contare come "di turno oggi" — altrimenti compaiono
+// farmacie il cui turno è chiuso da stamattina presto, dando
+// l'impressione (sbagliata) che siano le uniche disponibili oggi.
+// Una fascia che INIZIA oggi e finisce domani (il vero turno notturno
+// di STANOTTE, non ancora cominciato o in corso) non è toccata da
+// questo controllo e continua a contare correttamente.
+//
+// Stessa identica regola già applicata al post social delle farmacie di
+// turno (`codaDiIeri` in lib/social/farmacieTurno.tsx, 31/12/2026) ma
+// non ancora qui: causa diretta del conteggio "farmacie di turno" che
+// il 01/01/2027 mostrava solo turni notturni già chiusi e zero turni
+// diurni, dando l'impressione di un dato incompleto quando il vero
+// problema era solo questo filtro mancante.
+function codaDiIeriSera(o: FasciaOraria): boolean {
+  return o.da.slice(11, 16) === "00:00" && !!o.a && o.a.slice(0, 10) === o.da.slice(0, 10);
+}
+
 export function diTurnoOggi(f: VoceFarmacia): boolean {
-  return f.orariOggi.some((o) => o.tipo === "turno");
+  return f.orariOggi.some((o) => o.tipo === "turno" && !codaDiIeriSera(o));
 }
 
 // "Domani" (31/12/2026) — stessa logica di diTurnoOggi(), sul campo

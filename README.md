@@ -5717,6 +5717,77 @@ l'avviso "non ancora pubblicato" con la data del 27/12 — poi, sabato
 sera o nella notte tra sabato e domenica, che l'elenco del 27/12 compaia
 da solo senza bisogno di alcun intervento.
 
+## Farmacie di turno — selettore Oggi/Domani (31/12/2026)
+
+Richiesto dall'utente: nella pagina "Farmacie di turno", poter scegliere
+fra "oggi" e "domani".
+
+**Verifica dal vivo prima di scrivere codice**: su 417 farmacie totali,
+solo 3-5 avevano già una fascia di domani pubblicata nel dataset (una
+mattina, vigilia di un festivo) — es. farmacia "Tre Effe" di Maniago con
+turno completo di domani (08:30–12:30 e 15:30–19:30), la maggior parte
+senza nulla ancora. Il dato di domani esiste ma viene pubblicato dalla
+Regione in modo progressivo nel corso della giornata, non tutto insieme.
+
+**Implementazione**: nuovo campo `orariDomani` su `VoceFarmacia`
+(`lib/farmacie.ts`), popolato da `ingestFarmacie()` smistando ogni
+fascia in `orariOggi` o `orariDomani` a seconda della data. Nuove
+funzioni `diTurnoDomani()` (mirror di `diTurnoOggi()`), `domaniIso()` e
+`conOrariDelGiorno(farmacie, giorno)` — quest'ultima sostituisce, solo
+per la vista "domani", il contenuto di `.orariOggi` con quello di
+`.orariDomani`, così tutto il codice di rendering esistente funziona
+invariato per entrambi i giorni, con l'effetto collaterale voluto che
+`statoApertura()` restituisce sempre "sconosciuto" per la vista di
+domani (non si può sapere se una farmacia è aperta "adesso" in un
+giorno non ancora iniziato). `FarmaciePage.tsx`: due pulsanti toggle
+Oggi/Domani (solo nella variante "turno"), avviso persistente (non solo
+quando la lista è vuota) quando si sceglie "Domani", perché anche una
+lista non vuota potrebbe essere incompleta. Traduzioni aggiunte in
+tutte e 5 le lingue.
+
+**Verifica**: `npx tsc --noEmit` e `next build` puliti, test Playwright
+con dati mock realistici (farmacia di turno solo oggi, solo domani,
+nessun turno) confermando toggle, filtri, conteggi e avviso corretti.
+
+## Farmacie di turno — non mostra più solo turni notturni già chiusi (01/01/2027)
+
+**Segnalato dall'utente**: "le farmacie di turno sembrano troppo poche",
+con link a fonti esterne (ASUFC/Federfarma Udine, farmaciediturno.org)
+per un confronto, nel contesto del post social automatico delle 9:00
+la domenica e nei festivi — serve la massima affidabilità su quel dato.
+
+**Indagine**: confrontati i numeri con Federfarma Udine (fonte ufficiale
+di quella provincia, molto vicina ai nostri — 19 contro 18) e con il
+sistema SESAMO della Regione (`sesamo.sanita.fvg.it`, piattaforma
+ufficiale FVG, stesso totale di 417 farmacie e stesso conteggio "di
+turno oggi" del nostro sito in quel momento — confermato non essere un
+problema di dati mancanti rispetto alla fonte regionale). `farmaciediturno.org`
+(aggregatore commerciale Media10) è stato scartato come fonte aggiuntiva:
+verificando i singoli orari mostrati (es. Trieste, 22 farmacie "di
+turno"), la sua etichetta "TURNO" include anche farmacie con semplice
+orario continuato/prolungato scelto volontariamente — un concetto
+diverso dal turno straordinario a rotazione che questa pagina e il post
+social promettono ("non include l'orario ordinario").
+
+**Causa reale, trovata confrontando il nostro stesso codice**: il post
+social delle farmacie di turno (`lib/social/farmacieTurno.tsx`) esclude
+già, da tempo, la fascia che inizia a mezzanotte e finisce lo stesso
+giorno ("coda" del turno notturno della sera precedente, già chiusa da
+ore) — ma `diTurnoOggi()` in `lib/farmacie.ts`, usata dalla pagina
+`/farmacie-di-turno`, non aveva la stessa esclusione: contava quella
+fascia residua come "di turno oggi", risultato: nelle prime ore/in un
+festivo, l'elenco poteva mostrare SOLO turni notturni già conclusi (tutti
+"chiusa ora"), zero turni diurni, dando l'impressione di un dato povero
+o non aggiornato quando il vero problema era solo questo filtro mancante.
+
+**Fix**: aggiunta la stessa esclusione (`codaDiIeriSera()`) a
+`diTurnoOggi()`. Una fascia che inizia oggi e finisce domani (il vero
+turno di stanotte) non è toccata e continua a contare normalmente.
+
+**Verifica**: `npx tsc --noEmit` e `next build` puliti, test Playwright
+con tre casi (solo coda di ieri → esclusa; turno diurno vero → incluso;
+turno di stanotte → incluso) tutti corretti.
+
 ## Homepage — rimosso il pannello Voli, aggiunti Farmacie aperte domenica e Guardie mediche (20/12/2026)
 
 Richiesto dall'utente: rimuovere dalla homepage il pannello "Trieste

@@ -21,6 +21,20 @@ export type VoceChangelog = {
 
 export const CHANGELOG: VoceChangelog[] = [
   {
+    data: "01/01/2027",
+    titolo: "Farmacie di turno: non mostra più solo turni notturni già chiusi",
+    dettagli: [
+      "L'elenco \"Farmacie di turno\" poteva mostrare, nelle prime ore del giorno, solo il turno notturno della sera precedente — già terminato da ore — facendo sembrare il dato incompleto o \"troppo povero\" quando in realtà mancava solo un filtro: quella fascia residua non conta più come turno di oggi (il turno di stanotte, quello vero, continua a essere mostrato normalmente).",
+    ],
+  },
+  {
+    data: "31/12/2026",
+    titolo: "Farmacie di turno: si può scegliere fra Oggi e Domani",
+    dettagli: [
+      "La pagina \"Farmacie di turno\" ha ora un selettore Oggi/Domani. Il dato di domani viene pubblicato dalla Regione in modo progressivo nel corso della giornata, quindi l'elenco può essere incompleto nelle prime ore — un avviso lo segnala sempre quando si sceglie \"Domani\".",
+    ],
+  },
+  {
     data: "31/12/2026",
     titolo: "Economia: due nuovi indicatori — Occupazione e Prezzi al consumo",
     dettagli: [
