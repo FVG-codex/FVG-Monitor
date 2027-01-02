@@ -574,8 +574,7 @@
     "cercaLabel": "Suche nach Name oder Ortschaft",
     "cercaPlaceholder": "Suche nach Name oder Ortschaft…",
     "nessunRisultato": "Keine Osmiza gefunden {luogo} mit den aktuellen Filtern.",
-    "prodottiLabel": "Produkte",
-    "schedaUfficiale": "Offizielle osmize.com-Seite ↗",
+    "scopriOrari": "Öffnungszeiten auf osmize.com ansehen →",
     "fonteLabel": "Quelle: {fonte}. Daten erhoben am {data}.",
     "mappaAriaLabel": "Karte der Osmize {luogo}"
   },

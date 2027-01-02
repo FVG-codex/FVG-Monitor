@@ -1,0 +1,389 @@
+diff --git a/.env.example b/.env.example
+index 087a15e..a116bcc 100644
+--- a/.env.example
++++ b/.env.example
+@@ -24,6 +24,22 @@ SUPABASE_SERVICE_ROLE_KEY=
+ # l'URL.
+ CRON_SECRET=
+ 
++# GUARDIE_MEDICHE_APID (02/01/2027, spostato qui da un valore scritto in
++# chiaro nel codice — segnalato in un audit delle fonti dati del sito:
++# il token era leggibile da chiunque clonasse il repository pubblico).
++# Token applicativo dell'endpoint sapi.sanita.fvg.it usato dal modulo
++# "Guardie mediche" (scripts/ingest-light.mjs e
++# app/api/cron/guardie-mediche/route.ts) — lo stesso valore che prima
++# compariva nell'URL "...?APID=...". Va impostato sia come GitHub Secret
++# (per scripts/ingest-light.mjs, workflow ingest-light.yml) sia come
++# variabile d'ambiente del progetto Vercel (per la Cron Job route, che
++# gira lì e non su GitHub Actions — stesso doppio posto già richiesto
++# sopra per SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY). Se l'endpoint
++# iniziasse a rispondere 401/403, il token potrebbe essere stato
++# ruotato: andrebbe richiesto di nuovo allo stesso modo in cui è stato
++# ottenuto la prima volta.
++GUARDIE_MEDICHE_APID=
++
+ # OPENCHARGEMAP_API_KEY: chiave personale GRATUITA per il modulo "Colonnine
+ # elettriche" (03/10/2026, scripts/ingest-light.mjs). Si registra un account
+ # gratuito su openchargemap.org, poi si genera la chiave da
+diff --git a/.github/workflows/ingest-light.yml b/.github/workflows/ingest-light.yml
+index b403980..19ecd6c 100644
+--- a/.github/workflows/ingest-light.yml
++++ b/.github/workflows/ingest-light.yml
+@@ -56,6 +56,11 @@ jobs:
+         env:
+           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
++          # Aggiunta il 02/01/2027: il token dell'endpoint Guardie
++          # mediche era scritto in chiaro nel codice, spostato in
++          # variabile d'ambiente dopo un audit delle fonti dati — vedi
++          # GUARDIE_MEDICHE_APID in .env.example.
++          GUARDIE_MEDICHE_APID: ${{ secrets.GUARDIE_MEDICHE_APID }}
+           # Aggiunta il 03/10/2026 per il modulo "Colonnine elettriche"
+           # (ingestColonnineElettriche() in scripts/ingest-light.mjs).
+           # Un secret esistere nel repository non basta: va mappato qui
+diff --git a/README.md b/README.md
+index d7d9127..2bf9dbe 100644
+--- a/README.md
++++ b/README.md
+@@ -5833,6 +5833,69 @@ banner assente; guasto diffuso (20) → banner visibile; esattamente alla
+ soglia (15) → visibile; appena sotto (14) → assente. Tutti corretti,
+ inclusi i due casi limite esatti sulla soglia.
+ 
++## Guardie mediche — token APID spostato in variabile d'ambiente (02/01/2027)
++
++**Contesto**: un audit delle fonti dati del sito ha segnalato che il
++token `APID` dell'endpoint `sapi.sanita.fvg.it` usato dal modulo
++Guardie mediche era scritto in chiaro nel codice sorgente, in due punti
++(`scripts/ingest-light.mjs` e `app/api/cron/guardie-mediche/route.ts`)
++— leggibile da chiunque clonasse il repository pubblico su GitHub.
++
++**Fix**: il token è ora letto da `GUARDIE_MEDICHE_APID`, una nuova
++variabile d'ambiente (vedi `.env.example` per i dettagli) — va
++impostata sia come GitHub Secret (workflow `ingest-light.yml`) sia come
++variabile d'ambiente del progetto Vercel (la Cron Job route gira lì),
++stesso doppio posto già usato per `SUPABASE_URL`/
++`SUPABASE_SERVICE_ROLE_KEY`. Se la variabile manca, `ingest-light.mjs`
++salta il modulo con un avviso (stesso comportamento già usato per
++`OPENCHARGEMAP_API_KEY`) e la Cron Job route risponde 500 invece di
++usare un URL con un token vuoto.
++
++**Da fare lato utente prima del prossimo deploy**: impostare
++`GUARDIE_MEDICHE_APID` (valore: il token che prima compariva dopo
++`?APID=` nell'URL) sia nei GitHub Secrets del repository sia nelle
++variabili d'ambiente del progetto Vercel — altrimenti questo modulo
++smette di aggiornarsi finché non viene configurato.
++
++**Verifica**: `npx tsc --noEmit`, `node --check scripts/ingest-light.mjs`
++e `next build` puliti.
++
++## Osmize — schede semplificate, solo nome e link agli orari ufficiali (02/01/2027)
++
++**Segnalato in un audit delle fonti dati del sito**: le schede delle
++osmize mostravano indirizzo, telefono, prodotti e una descrizione
++scritta da una sessione precedente — quest'ultima, in alcuni casi,
++riporta nomi propri di persone fisiche (gestori o familiari, es.
++"passeggiate a cavallo curate dalla sorella Roberta") raccolti dal sito
++di origine senza un consenso documentato per questa specifica
++ripubblicazione.
++
++**Richiesto dall'utente**: "la parte riguardante le osmize abbia
++solamente nome ed orari di apertura visibili. Con un click sul nome, si
++va direttamente al sito originale". Chiarito con l'utente che il
++dataset (`lib/data/osmize.json`) non contiene affatto un campo orario
++— scelta esplicita di una sessione precedente, che aveva deciso di non
++raccogliere le date di apertura stagionale perché cambiano spesso e un
++dataset statico non potrebbe mai mostrarle in modo affidabile (vedi
++`lib/osmize.ts`). L'utente ha confermato: niente orari inventati, solo
++nome + link diretto a osmize.com con l'indicazione "Scopri gli orari su
++osmize.com →", dove gli orari restano consultabili aggiornati.
++
++**Fix**: `OsmizaCard` (in `components/OsmizePage.tsx`) ridotta a nome,
++località e un unico link alla pagina ufficiale (tutta la scheda è
++cliccabile, stesso pattern già usato in `TgrCard.tsx`) — tolti
++indirizzo, telefono, email, prodotti, descrizione e note dalla
++visualizzazione. Stessa semplificazione nel popup della mappa
++(`components/OsmizeMap.tsx`): solo nome, località e link, niente più
++indirizzo. Traduzioni aggiornate in tutte e 5 le lingue (nuova chiave
++`scopriOrari`, rimosse `prodottiLabel`/`schedaUfficiale` non più usate).
++Il dataset sorgente (`lib/data/osmize.json`) non è stato toccato — solo
++la visualizzazione.
++
++**Verifica**: `npx tsc --noEmit` e `next build` puliti, screenshot reale
++di `/osmize` confermato: ogni scheda mostra solo nome, località e
++"Scopri gli orari su osmize.com →".
++
+ ## Homepage — rimosso il pannello Voli, aggiunti Farmacie aperte domenica e Guardie mediche (20/12/2026)
+ 
+ Richiesto dall'utente: rimuovere dalla homepage il pannello "Trieste
+diff --git a/app/api/cron/guardie-mediche/route.ts b/app/api/cron/guardie-mediche/route.ts
+index 233efa0..3bead2a 100644
+--- a/app/api/cron/guardie-mediche/route.ts
++++ b/app/api/cron/guardie-mediche/route.ts
+@@ -52,7 +52,14 @@ import { createClient } from "@supabase/supabase-js";
+ import type { GuardieMedicheProvincia, OrariGuardiaMedica } from "@/lib/guardiemediche";
+ import type { ProvinciaSlug } from "@/lib/province";
+ 
+-const GUARDIE_MEDICHE_URL = "https://sapi.sanita.fvg.it/amp/guardiemediche?APID=A47jgmNGaTtTDdlp4X4zcn1dQfK9wxue";
++// APID spostato in variabile d'ambiente (02/01/2027) — stesso motivo e
++// stessa variabile di scripts/ingest-light.mjs (GUARDIE_MEDICHE_APID),
++// vedi il commento esteso lì. Prima era scritto in chiaro qui, leggibile
++// da chiunque clonasse il repository pubblico.
++function guardieMedicheUrl(): string | null {
++  const apid = process.env.GUARDIE_MEDICHE_APID;
++  return apid ? `https://sapi.sanita.fvg.it/amp/guardiemediche?APID=${apid}` : null;
++}
+ 
+ // Stessa mappa/fallback di scripts/ingest-light.mjs — v. il commento
+ // esteso lì sopra ingestGuardieMediche() per il perché di queste 2
+@@ -92,8 +99,8 @@ type DatiGuardieMediche = {
+   per_provincia: Partial<Record<ProvinciaSlug, GuardieMedicheProvincia>>;
+ };
+ 
+-async function fetchGuardieMediche(): Promise<DatiGuardieMediche> {
+-  const res = await fetch(GUARDIE_MEDICHE_URL, {
++async function fetchGuardieMediche(url: string): Promise<DatiGuardieMediche> {
++  const res = await fetch(url, {
+     cache: "no-store",
+     headers: { "User-Agent": "Mozilla/5.0 (compatible; FVGMonitorBot/1.0)", Accept: "application/json" },
+   });
+@@ -177,9 +184,14 @@ export async function GET(request: NextRequest) {
+   }
+   const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
+ 
++  const url = guardieMedicheUrl();
++  if (!url) {
++    return NextResponse.json({ error: "manca GUARDIE_MEDICHE_APID" }, { status: 500 });
++  }
++
+   let dati: DatiGuardieMediche;
+   try {
+-    dati = await fetchGuardieMediche();
++    dati = await fetchGuardieMediche(url);
+   } catch (err) {
+     const messaggio = err instanceof Error ? err.message : String(err);
+     console.error(`Guardie mediche: errore, snapshot non toccato: ${messaggio}`);
+diff --git a/components/OsmizeMap.tsx b/components/OsmizeMap.tsx
+index 2f40b70..c1d93aa 100644
+--- a/components/OsmizeMap.tsx
++++ b/components/OsmizeMap.tsx
+@@ -2,6 +2,7 @@
+ 
+ import { MapContainer, TileLayer, CircleMarker, Popup } from "react-leaflet";
+ import "leaflet/dist/leaflet.css";
++import { useTranslations } from "next-intl";
+ import { type VoceOsmiza } from "@/lib/osmize";
+ 
+ // Mappa statica per Osmize (13/10/2026) — stesso pattern di
+@@ -10,6 +11,7 @@ import { type VoceOsmiza } from "@/lib/osmize";
+ // incorporata in ciascuna pagina di dettaglio di osmize.com (vedi
+ // lib/osmize.ts per la fonte completa).
+ export function OsmizeMap({ voci, centro }: { voci: VoceOsmiza[]; centro: [number, number] }) {
++  const t = useTranslations("osmize");
+   const conCoordinate = voci.filter(
+     (v): v is VoceOsmiza & { lat: number; lon: number } => v.lat !== null && v.lon !== null
+   );
+@@ -27,13 +29,15 @@ export function OsmizeMap({ voci, centro }: { voci: VoceOsmiza[]; centro: [numbe
+           radius={6}
+           pathOptions={{ color: "#C97B3D", fillColor: "#C97B3D", fillOpacity: 0.7 }}
+         >
++          {/* Solo nome + link (02/01/2027, stessa scelta privacy della
++              scheda in OsmizePage.tsx — niente indirizzo nel popup):
++              v. commento esteso sopra OsmizaCard in OsmizePage.tsx. */}
+           <Popup>
+             <strong>{v.nome}</strong>
+             <div>{v.localita}</div>
+-            {v.indirizzo && <div>{v.indirizzo}</div>}
+             <div>
+               <a href={v.url} target="_blank" rel="noopener noreferrer">
+-                osmize.com ↗
++                {t("scopriOrari")}
+               </a>
+             </div>
+           </Popup>
+diff --git a/components/OsmizePage.tsx b/components/OsmizePage.tsx
+index 4e293b3..6c0e881 100644
+--- a/components/OsmizePage.tsx
++++ b/components/OsmizePage.tsx
+@@ -124,37 +124,33 @@ export function OsmizePage() {
+   );
+ }
+ 
++// Scheda semplificata (02/01/2027, richiesto dall'utente dopo un audit
++// delle fonti dati del sito che segnalava un problema privacy: le
++// descrizioni scritte da osmize.com includono in alcuni casi nomi
++// propri di persone fisiche — gestori e familiari, es. "curate dalla
++// sorella Roberta" — raccolti da un sito terzo senza un consenso
++// documentato per questa specifica ripubblicazione). Tolti indirizzo,
++// telefono, email, prodotti, descrizione e note: restano solo il nome
++// e un link diretto alla pagina ufficiale, dove restano comunque
++// consultabili orari/date di apertura aggiornati (mai stati raccolti
++// qui, v. disclaimerDateApertura sopra e lib/osmize.ts) oltre a ogni
++// altro dettaglio. L'intera scheda è un unico link cliccabile (stesso
++// pattern già usato in TgrCard.tsx), non solo il nome.
+ function OsmizaCard({ voce, bordo }: { voce: VoceOsmiza; bordo: boolean }) {
+   const t = useTranslations("osmize");
++  const tChrome = useTranslations("chrome");
+   return (
+-    <div className={`py-4 ${bordo ? "border-t border-line" : ""}`}>
+-      <div className="font-cond font-bold text-base uppercase tracking-wide">{voce.nome}</div>
+-      <div className="text-ink-dim text-xs mt-0.5">
+-        {voce.localita}
+-        {voce.indirizzo ? ` — ${voce.indirizzo}` : ""}
+-      </div>
+-
+-      <p className="text-ink text-sm mt-2 leading-relaxed">{voce.descrizione}</p>
+-
+-      {voce.prodotti && <p className="text-ink-dim text-xs mt-2 leading-relaxed">{t("prodottiLabel")}: {voce.prodotti}</p>}
+-
+-      <div className="text-ink-faint text-xs mt-2 font-mono flex flex-wrap gap-x-3">
+-        {voce.telefono && <span>☎ {voce.telefono}</span>}
+-        {voce.email && <span>{voce.email}</span>}
+-      </div>
+-
+-      <div className="mt-1.5">
+-        <a
+-          href={voce.url}
+-          target="_blank"
+-          rel="noopener noreferrer"
+-          className="text-[11px] font-mono text-cool-ink underline hover:no-underline"
+-        >
+-          {t("schedaUfficiale")}
+-        </a>
+-      </div>
+-
+-      {voce.note && <p className="text-ink-faint text-[11px] mt-1.5 italic">{voce.note}</p>}
++    <div className={`py-3 ${bordo ? "border-t border-line" : ""}`}>
++      <a href={voce.url} target="_blank" rel="noopener noreferrer" className="group block">
++        <div className="font-cond font-bold text-base uppercase tracking-wide group-hover:text-cool-ink transition-colors">
++          {voce.nome}
++        </div>
++        <div className="text-ink-dim text-xs mt-0.5">{voce.localita}</div>
++        <div className="text-[11px] font-mono text-cool-ink mt-1.5">
++          {t("scopriOrari")}
++          <span className="sr-only"> {tChrome("apreNuovaScheda")}</span>
++        </div>
++      </a>
+     </div>
+   );
+ }
+diff --git a/lib/changelog.ts b/lib/changelog.ts
+index db2931b..110abcc 100644
+--- a/lib/changelog.ts
++++ b/lib/changelog.ts
+@@ -20,6 +20,13 @@ export type VoceChangelog = {
+ };
+ 
+ export const CHANGELOG: VoceChangelog[] = [
++  {
++    data: "02/01/2027",
++    titolo: "Osmize: schede semplificate, solo nome e link agli orari ufficiali",
++    dettagli: [
++      "Le schede delle osmize mostravano indirizzo, telefono, prodotti e una descrizione che in alcuni casi riportava nomi di persone (gestori/familiari) ripresi dal sito di origine. Ora ogni scheda mostra solo il nome e un link diretto a osmize.com, dove restano comunque consultabili gli orari e le date di apertura aggiornate.",
++    ],
++  },
+   {
+     data: "02/01/2027",
+     titolo: "Avviso sul sito quando alcuni dati non sono aggiornati",
+diff --git a/messages/de.json b/messages/de.json
+index 2ebb6b8..40472e3 100644
+--- a/messages/de.json
++++ b/messages/de.json
+@@ -574,8 +574,7 @@
+     "cercaLabel": "Suche nach Name oder Ortschaft",
+     "cercaPlaceholder": "Suche nach Name oder Ortschaft…",
+     "nessunRisultato": "Keine Osmiza gefunden {luogo} mit den aktuellen Filtern.",
+-    "prodottiLabel": "Produkte",
+-    "schedaUfficiale": "Offizielle osmize.com-Seite ↗",
++    "scopriOrari": "Öffnungszeiten auf osmize.com ansehen →",
+     "fonteLabel": "Quelle: {fonte}. Daten erhoben am {data}.",
+     "mappaAriaLabel": "Karte der Osmize {luogo}"
+   },
+diff --git a/messages/en.json b/messages/en.json
+index 8138624..40cfc73 100644
+--- a/messages/en.json
++++ b/messages/en.json
+@@ -574,8 +574,7 @@
+     "cercaLabel": "Search by name or locality",
+     "cercaPlaceholder": "Search by name or locality…",
+     "nessunRisultato": "No osmiza found {luogo} with the current filters.",
+-    "prodottiLabel": "Products",
+-    "schedaUfficiale": "Official osmize.com page ↗",
++    "scopriOrari": "See opening hours on osmize.com →",
+     "fonteLabel": "Source: {fonte}. Data collected on {data}.",
+     "mappaAriaLabel": "Map of osmize {luogo}"
+   },
+diff --git a/messages/hr.json b/messages/hr.json
+index afd0f1b..aeef511 100644
+--- a/messages/hr.json
++++ b/messages/hr.json
+@@ -574,8 +574,7 @@
+     "cercaLabel": "Pretraži po nazivu ili mjestu",
+     "cercaPlaceholder": "Pretraži po nazivu ili mjestu…",
+     "nessunRisultato": "Nije pronađena nijedna osmica {luogo} s trenutnim filtrima.",
+-    "prodottiLabel": "Proizvodi",
+-    "schedaUfficiale": "Službena stranica osmize.com ↗",
++    "scopriOrari": "Pogledajte radno vrijeme na osmize.com →",
+     "fonteLabel": "Izvor: {fonte}. Podaci prikupljeni {data}.",
+     "mappaAriaLabel": "Karta osmica {luogo}"
+   },
+diff --git a/messages/it.json b/messages/it.json
+index 177868d..07b3f5f 100644
+--- a/messages/it.json
++++ b/messages/it.json
+@@ -574,8 +574,7 @@
+     "cercaLabel": "Cerca per nome o località",
+     "cercaPlaceholder": "Cerca per nome o località…",
+     "nessunRisultato": "Nessuna osmiza trovata {luogo} con i filtri attuali.",
+-    "prodottiLabel": "Prodotti",
+-    "schedaUfficiale": "Pagina ufficiale osmize.com ↗",
++    "scopriOrari": "Scopri gli orari su osmize.com →",
+     "fonteLabel": "Fonte: {fonte}. Dati raccolti il {data}.",
+     "mappaAriaLabel": "Mappa delle osmize {luogo}"
+   },
+diff --git a/messages/sl.json b/messages/sl.json
+index 7e48d49..77f343f 100644
+--- a/messages/sl.json
++++ b/messages/sl.json
+@@ -574,8 +574,7 @@
+     "cercaLabel": "Iskanje po imenu ali kraju",
+     "cercaPlaceholder": "Iskanje po imenu ali kraju…",
+     "nessunRisultato": "Ni najdenih ozmic {luogo} z izbranimi filtri.",
+-    "prodottiLabel": "Izdelki",
+-    "schedaUfficiale": "Uradna stran osmize.com ↗",
++    "scopriOrari": "Oglejte si urnik odprtja na osmize.com →",
+     "fonteLabel": "Vir: {fonte}. Podatki zbrani {data}.",
+     "mappaAriaLabel": "Zemljevid ozmic {luogo}"
+   },
+diff --git a/scripts/ingest-light.mjs b/scripts/ingest-light.mjs
+index 1f1ce2c..c9f4b20 100644
+--- a/scripts/ingest-light.mjs
++++ b/scripts/ingest-light.mjs
+@@ -3254,7 +3254,16 @@ async function ingestFarmacie() {
+ //    ripetuto identico su tutte le 35 sedi — vedi lib/guardiemediche.ts.
+ // ---------------------------------------------------------------------
+ 
+-const GUARDIE_MEDICHE_URL = "https://sapi.sanita.fvg.it/amp/guardiemediche?APID=A47jgmNGaTtTDdlp4X4zcn1dQfK9wxue";
++// APID spostato in variabile d'ambiente (02/01/2027, segnalato in un
++// audit delle fonti dati: il token era scritto in chiaro qui e in
++// app/api/cron/guardie-mediche/route.ts, leggibile da chiunque clonasse
++// il repository pubblico). Stesso pattern già usato per
++// OPENCHARGEMAP_API_KEY sopra — vedi GUARDIE_MEDICHE_APID in
++// .env.example/.github/workflows/ingest-light.yml.
++const GUARDIE_MEDICHE_APID = process.env.GUARDIE_MEDICHE_APID;
++const GUARDIE_MEDICHE_URL = GUARDIE_MEDICHE_APID
++  ? `https://sapi.sanita.fvg.it/amp/guardiemediche?APID=${GUARDIE_MEDICHE_APID}`
++  : null;
+ 
+ const PROVINCIA_DA_PREFISSO_ISTAT_GUARDIAMEDICA = {
+   "030": "udine",
+@@ -3283,6 +3292,10 @@ function provinciaDaComuneGuardiaMedica(comune) {
+ }
+ 
+ async function ingestGuardieMediche() {
++  if (!GUARDIE_MEDICHE_URL) {
++    console.warn("Guardie mediche: manca GUARDIE_MEDICHE_APID nell'ambiente, salto questo modulo.");
++    return;
++  }
+   const res = await fetchConRetry(GUARDIE_MEDICHE_URL);
+   if (!res.ok) {
+     console.warn(`Guardie mediche non disponibili (HTTP ${res.status})`);

@@ -3254,7 +3254,16 @@ async function ingestFarmacie() {
 //    ripetuto identico su tutte le 35 sedi — vedi lib/guardiemediche.ts.
 // ---------------------------------------------------------------------
 
-const GUARDIE_MEDICHE_URL = "https://sapi.sanita.fvg.it/amp/guardiemediche?APID=A47jgmNGaTtTDdlp4X4zcn1dQfK9wxue";
+// APID spostato in variabile d'ambiente (02/01/2027, segnalato in un
+// audit delle fonti dati: il token era scritto in chiaro qui e in
+// app/api/cron/guardie-mediche/route.ts, leggibile da chiunque clonasse
+// il repository pubblico). Stesso pattern già usato per
+// OPENCHARGEMAP_API_KEY sopra — vedi GUARDIE_MEDICHE_APID in
+// .env.example/.github/workflows/ingest-light.yml.
+const GUARDIE_MEDICHE_APID = process.env.GUARDIE_MEDICHE_APID;
+const GUARDIE_MEDICHE_URL = GUARDIE_MEDICHE_APID
+  ? `https://sapi.sanita.fvg.it/amp/guardiemediche?APID=${GUARDIE_MEDICHE_APID}`
+  : null;
 
 const PROVINCIA_DA_PREFISSO_ISTAT_GUARDIAMEDICA = {
   "030": "udine",
@@ -3283,6 +3292,10 @@ function provinciaDaComuneGuardiaMedica(comune) {
 }
 
 async function ingestGuardieMediche() {
+  if (!GUARDIE_MEDICHE_URL) {
+    console.warn("Guardie mediche: manca GUARDIE_MEDICHE_APID nell'ambiente, salto questo modulo.");
+    return;
+  }
   const res = await fetchConRetry(GUARDIE_MEDICHE_URL);
   if (!res.ok) {
     console.warn(`Guardie mediche non disponibili (HTTP ${res.status})`);

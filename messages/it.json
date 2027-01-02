@@ -574,8 +574,7 @@
     "cercaLabel": "Cerca per nome o località",
     "cercaPlaceholder": "Cerca per nome o località…",
     "nessunRisultato": "Nessuna osmiza trovata {luogo} con i filtri attuali.",
-    "prodottiLabel": "Prodotti",
-    "schedaUfficiale": "Pagina ufficiale osmize.com ↗",
+    "scopriOrari": "Scopri gli orari su osmize.com →",
     "fonteLabel": "Fonte: {fonte}. Dati raccolti il {data}.",
     "mappaAriaLabel": "Mappa delle osmize {luogo}"
   },

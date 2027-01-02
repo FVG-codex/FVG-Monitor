@@ -56,6 +56,11 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # Aggiunta il 02/01/2027: il token dell'endpoint Guardie
+          # mediche era scritto in chiaro nel codice, spostato in
+          # variabile d'ambiente dopo un audit delle fonti dati — vedi
+          # GUARDIE_MEDICHE_APID in .env.example.
+          GUARDIE_MEDICHE_APID: ${{ secrets.GUARDIE_MEDICHE_APID }}
           # Aggiunta il 03/10/2026 per il modulo "Colonnine elettriche"
           # (ingestColonnineElettriche() in scripts/ingest-light.mjs).
           # Un secret esistere nel repository non basta: va mappato qui

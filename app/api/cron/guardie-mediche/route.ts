@@ -52,7 +52,14 @@ import { createClient } from "@supabase/supabase-js";
 import type { GuardieMedicheProvincia, OrariGuardiaMedica } from "@/lib/guardiemediche";
 import type { ProvinciaSlug } from "@/lib/province";
 
-const GUARDIE_MEDICHE_URL = "https://sapi.sanita.fvg.it/amp/guardiemediche?APID=A47jgmNGaTtTDdlp4X4zcn1dQfK9wxue";
+// APID spostato in variabile d'ambiente (02/01/2027) — stesso motivo e
+// stessa variabile di scripts/ingest-light.mjs (GUARDIE_MEDICHE_APID),
+// vedi il commento esteso lì. Prima era scritto in chiaro qui, leggibile
+// da chiunque clonasse il repository pubblico.
+function guardieMedicheUrl(): string | null {
+  const apid = process.env.GUARDIE_MEDICHE_APID;
+  return apid ? `https://sapi.sanita.fvg.it/amp/guardiemediche?APID=${apid}` : null;
+}
 
 // Stessa mappa/fallback di scripts/ingest-light.mjs — v. il commento
 // esteso lì sopra ingestGuardieMediche() per il perché di queste 2
@@ -92,8 +99,8 @@ type DatiGuardieMediche = {
   per_provincia: Partial<Record<ProvinciaSlug, GuardieMedicheProvincia>>;
 };
 
-async function fetchGuardieMediche(): Promise<DatiGuardieMediche> {
-  const res = await fetch(GUARDIE_MEDICHE_URL, {
+async function fetchGuardieMediche(url: string): Promise<DatiGuardieMediche> {
+  const res = await fetch(url, {
     cache: "no-store",
     headers: { "User-Agent": "Mozilla/5.0 (compatible; FVGMonitorBot/1.0)", Accept: "application/json" },
   });
@@ -177,9 +184,14 @@ export async function GET(request: NextRequest) {
   }
   const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
 
+  const url = guardieMedicheUrl();
+  if (!url) {
+    return NextResponse.json({ error: "manca GUARDIE_MEDICHE_APID" }, { status: 500 });
+  }
+
   let dati: DatiGuardieMediche;
   try {
-    dati = await fetchGuardieMediche();
+    dati = await fetchGuardieMediche(url);
   } catch (err) {
     const messaggio = err instanceof Error ? err.message : String(err);
     console.error(`Guardie mediche: errore, snapshot non toccato: ${messaggio}`);

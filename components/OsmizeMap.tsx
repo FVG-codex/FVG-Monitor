@@ -2,6 +2,7 @@
 
 import { MapContainer, TileLayer, CircleMarker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import { useTranslations } from "next-intl";
 import { type VoceOsmiza } from "@/lib/osmize";
 
 // Mappa statica per Osmize (13/10/2026) — stesso pattern di
@@ -10,6 +11,7 @@ import { type VoceOsmiza } from "@/lib/osmize";
 // incorporata in ciascuna pagina di dettaglio di osmize.com (vedi
 // lib/osmize.ts per la fonte completa).
 export function OsmizeMap({ voci, centro }: { voci: VoceOsmiza[]; centro: [number, number] }) {
+  const t = useTranslations("osmize");
   const conCoordinate = voci.filter(
     (v): v is VoceOsmiza & { lat: number; lon: number } => v.lat !== null && v.lon !== null
   );
@@ -27,13 +29,15 @@ export function OsmizeMap({ voci, centro }: { voci: VoceOsmiza[]; centro: [numbe
           radius={6}
           pathOptions={{ color: "#C97B3D", fillColor: "#C97B3D", fillOpacity: 0.7 }}
         >
+          {/* Solo nome + link (02/01/2027, stessa scelta privacy della
+              scheda in OsmizePage.tsx — niente indirizzo nel popup):
+              v. commento esteso sopra OsmizaCard in OsmizePage.tsx. */}
           <Popup>
             <strong>{v.nome}</strong>
             <div>{v.localita}</div>
-            {v.indirizzo && <div>{v.indirizzo}</div>}
             <div>
               <a href={v.url} target="_blank" rel="noopener noreferrer">
-                osmize.com ↗
+                {t("scopriOrari")}
               </a>
             </div>
           </Popup>

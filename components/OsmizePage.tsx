@@ -124,37 +124,33 @@ export function OsmizePage() {
   );
 }
 
+// Scheda semplificata (02/01/2027, richiesto dall'utente dopo un audit
+// delle fonti dati del sito che segnalava un problema privacy: le
+// descrizioni scritte da osmize.com includono in alcuni casi nomi
+// propri di persone fisiche — gestori e familiari, es. "curate dalla
+// sorella Roberta" — raccolti da un sito terzo senza un consenso
+// documentato per questa specifica ripubblicazione). Tolti indirizzo,
+// telefono, email, prodotti, descrizione e note: restano solo il nome
+// e un link diretto alla pagina ufficiale, dove restano comunque
+// consultabili orari/date di apertura aggiornati (mai stati raccolti
+// qui, v. disclaimerDateApertura sopra e lib/osmize.ts) oltre a ogni
+// altro dettaglio. L'intera scheda è un unico link cliccabile (stesso
+// pattern già usato in TgrCard.tsx), non solo il nome.
 function OsmizaCard({ voce, bordo }: { voce: VoceOsmiza; bordo: boolean }) {
   const t = useTranslations("osmize");
+  const tChrome = useTranslations("chrome");
   return (
-    <div className={`py-4 ${bordo ? "border-t border-line" : ""}`}>
-      <div className="font-cond font-bold text-base uppercase tracking-wide">{voce.nome}</div>
-      <div className="text-ink-dim text-xs mt-0.5">
-        {voce.localita}
-        {voce.indirizzo ? ` — ${voce.indirizzo}` : ""}
-      </div>
-
-      <p className="text-ink text-sm mt-2 leading-relaxed">{voce.descrizione}</p>
-
-      {voce.prodotti && <p className="text-ink-dim text-xs mt-2 leading-relaxed">{t("prodottiLabel")}: {voce.prodotti}</p>}
-
-      <div className="text-ink-faint text-xs mt-2 font-mono flex flex-wrap gap-x-3">
-        {voce.telefono && <span>☎ {voce.telefono}</span>}
-        {voce.email && <span>{voce.email}</span>}
-      </div>
-
-      <div className="mt-1.5">
-        <a
-          href={voce.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[11px] font-mono text-cool-ink underline hover:no-underline"
-        >
-          {t("schedaUfficiale")}
-        </a>
-      </div>
-
-      {voce.note && <p className="text-ink-faint text-[11px] mt-1.5 italic">{voce.note}</p>}
+    <div className={`py-3 ${bordo ? "border-t border-line" : ""}`}>
+      <a href={voce.url} target="_blank" rel="noopener noreferrer" className="group block">
+        <div className="font-cond font-bold text-base uppercase tracking-wide group-hover:text-cool-ink transition-colors">
+          {voce.nome}
+        </div>
+        <div className="text-ink-dim text-xs mt-0.5">{voce.localita}</div>
+        <div className="text-[11px] font-mono text-cool-ink mt-1.5">
+          {t("scopriOrari")}
+          <span className="sr-only"> {tChrome("apreNuovaScheda")}</span>
+        </div>
+      </a>
     </div>
   );
 }

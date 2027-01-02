@@ -22,6 +22,13 @@ export type VoceChangelog = {
 export const CHANGELOG: VoceChangelog[] = [
   {
     data: "02/01/2027",
+    titolo: "Osmize: schede semplificate, solo nome e link agli orari ufficiali",
+    dettagli: [
+      "Le schede delle osmize mostravano indirizzo, telefono, prodotti e una descrizione che in alcuni casi riportava nomi di persone (gestori/familiari) ripresi dal sito di origine. Ora ogni scheda mostra solo il nome e un link diretto a osmize.com, dove restano comunque consultabili gli orari e le date di apertura aggiornate.",
+    ],
+  },
+  {
+    data: "02/01/2027",
     titolo: "Avviso sul sito quando alcuni dati non sono aggiornati",
     dettagli: [
       "Quando diverse fonti dati risultano ferme da troppo tempo (es. un guasto esterno prolungato), compare ora un avviso in cima a ogni pagina del sito: alcune sezioni potrebbero mostrare dati non aggiornati, in attesa che la fonte torni disponibile. Non compare per singoli ritardi occasionali, solo quando il problema è diffuso.",

@@ -5833,6 +5833,69 @@ banner assente; guasto diffuso (20) → banner visibile; esattamente alla
 soglia (15) → visibile; appena sotto (14) → assente. Tutti corretti,
 inclusi i due casi limite esatti sulla soglia.
 
+## Guardie mediche — token APID spostato in variabile d'ambiente (02/01/2027)
+
+**Contesto**: un audit delle fonti dati del sito ha segnalato che il
+token `APID` dell'endpoint `sapi.sanita.fvg.it` usato dal modulo
+Guardie mediche era scritto in chiaro nel codice sorgente, in due punti
+(`scripts/ingest-light.mjs` e `app/api/cron/guardie-mediche/route.ts`)
+— leggibile da chiunque clonasse il repository pubblico su GitHub.
+
+**Fix**: il token è ora letto da `GUARDIE_MEDICHE_APID`, una nuova
+variabile d'ambiente (vedi `.env.example` per i dettagli) — va
+impostata sia come GitHub Secret (workflow `ingest-light.yml`) sia come
+variabile d'ambiente del progetto Vercel (la Cron Job route gira lì),
+stesso doppio posto già usato per `SUPABASE_URL`/
+`SUPABASE_SERVICE_ROLE_KEY`. Se la variabile manca, `ingest-light.mjs`
+salta il modulo con un avviso (stesso comportamento già usato per
+`OPENCHARGEMAP_API_KEY`) e la Cron Job route risponde 500 invece di
+usare un URL con un token vuoto.
+
+**Da fare lato utente prima del prossimo deploy**: impostare
+`GUARDIE_MEDICHE_APID` (valore: il token che prima compariva dopo
+`?APID=` nell'URL) sia nei GitHub Secrets del repository sia nelle
+variabili d'ambiente del progetto Vercel — altrimenti questo modulo
+smette di aggiornarsi finché non viene configurato.
+
+**Verifica**: `npx tsc --noEmit`, `node --check scripts/ingest-light.mjs`
+e `next build` puliti.
+
+## Osmize — schede semplificate, solo nome e link agli orari ufficiali (02/01/2027)
+
+**Segnalato in un audit delle fonti dati del sito**: le schede delle
+osmize mostravano indirizzo, telefono, prodotti e una descrizione
+scritta da una sessione precedente — quest'ultima, in alcuni casi,
+riporta nomi propri di persone fisiche (gestori o familiari, es.
+"passeggiate a cavallo curate dalla sorella Roberta") raccolti dal sito
+di origine senza un consenso documentato per questa specifica
+ripubblicazione.
+
+**Richiesto dall'utente**: "la parte riguardante le osmize abbia
+solamente nome ed orari di apertura visibili. Con un click sul nome, si
+va direttamente al sito originale". Chiarito con l'utente che il
+dataset (`lib/data/osmize.json`) non contiene affatto un campo orario
+— scelta esplicita di una sessione precedente, che aveva deciso di non
+raccogliere le date di apertura stagionale perché cambiano spesso e un
+dataset statico non potrebbe mai mostrarle in modo affidabile (vedi
+`lib/osmize.ts`). L'utente ha confermato: niente orari inventati, solo
+nome + link diretto a osmize.com con l'indicazione "Scopri gli orari su
+osmize.com →", dove gli orari restano consultabili aggiornati.
+
+**Fix**: `OsmizaCard` (in `components/OsmizePage.tsx`) ridotta a nome,
+località e un unico link alla pagina ufficiale (tutta la scheda è
+cliccabile, stesso pattern già usato in `TgrCard.tsx`) — tolti
+indirizzo, telefono, email, prodotti, descrizione e note dalla
+visualizzazione. Stessa semplificazione nel popup della mappa
+(`components/OsmizeMap.tsx`): solo nome, località e link, niente più
+indirizzo. Traduzioni aggiornate in tutte e 5 le lingue (nuova chiave
+`scopriOrari`, rimosse `prodottiLabel`/`schedaUfficiale` non più usate).
+Il dataset sorgente (`lib/data/osmize.json`) non è stato toccato — solo
+la visualizzazione.
+
+**Verifica**: `npx tsc --noEmit` e `next build` puliti, screenshot reale
+di `/osmize` confermato: ogni scheda mostra solo nome, località e
+"Scopri gli orari su osmize.com →".
+
 ## Homepage — rimosso il pannello Voli, aggiunti Farmacie aperte domenica e Guardie mediche (20/12/2026)
 
 Richiesto dall'utente: rimuovere dalla homepage il pannello "Trieste

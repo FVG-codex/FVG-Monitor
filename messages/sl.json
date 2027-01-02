@@ -574,8 +574,7 @@
     "cercaLabel": "Iskanje po imenu ali kraju",
     "cercaPlaceholder": "Iskanje po imenu ali kraju…",
     "nessunRisultato": "Ni najdenih ozmic {luogo} z izbranimi filtri.",
-    "prodottiLabel": "Izdelki",
-    "schedaUfficiale": "Uradna stran osmize.com ↗",
+    "scopriOrari": "Oglejte si urnik odprtja na osmize.com →",
     "fonteLabel": "Vir: {fonte}. Podatki zbrani {data}.",
     "mappaAriaLabel": "Zemljevid ozmic {luogo}"
   },
