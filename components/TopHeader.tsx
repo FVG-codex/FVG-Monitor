@@ -9,6 +9,7 @@ import { PROVINCE_LIST } from "@/lib/province";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { intlLocale } from "@/lib/intlLocale";
 import { TITOLO_SEZIONE_CHIAVE, TITOLO_SEZIONE_FISSO } from "@/lib/seo";
+import { AvvisoDatiObsoleti } from "@/components/AvvisoDatiObsoleti";
 
 // Titolo di sezione accanto a "FVG MONITOR" (09/10/2026, richiesto
 // dall'utente: "FVG MONITOR - VIABILITÀ"). Il sito NON ha un albero di
@@ -107,57 +108,67 @@ export function TopHeader({ paginaAttiva }: { paginaAttiva?: "regione" | string 
   }, [isHomepage, pathname, tTutto]);
 
   return (
-    <header className="safe-top sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur">
-      <div className="max-w-[1180px] mx-auto px-5 py-3.5 flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <MenuHamburger />
-          <div className="flex items-baseline gap-x-2 gap-y-0.5 flex-wrap min-w-0">
-            <Link href="/" className="font-cond font-bold text-[22px] tracking-[0.06em] uppercase flex items-baseline gap-2 flex-shrink-0">
-              <span className="w-[7px] h-[7px] rounded-full bg-cool inline-block pulse-dot" />
-              {t("siteName")}
-            </Link>
-            {/* Niente `truncate` (09/10/2026): su schermi molto stretti
-                (~360px, verificato con Playwright) un titolo lungo come
-                "Dentisti & Odontoiatri" troncato con ellissi diventava
-                illeggibile ("– DEN…"). `flex-wrap` sul contenitore sopra
-                lo fa invece scendere a capo sotto "FVG MONITOR" quando
-                non c'è spazio, restando sempre leggibile per intero. */}
-            {titoloSezione && (
-              <span className="font-cond font-semibold text-sm tracking-[0.04em] uppercase text-ink-faint">
-                – {titoloSezione}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {mostraSelettoreProvincia && (
-          <nav aria-label={t("provinceNav")} className="flex gap-0.5 font-cond font-semibold text-sm flex-wrap">
-            {voci.map((voce) => (
-              <Link
-                key={voce.key}
-                href={voce.href}
-                aria-current={voce.key === paginaAttiva ? "page" : undefined}
-                className={`px-3 py-1.5 rounded border transition-colors ${
-                  voce.key === paginaAttiva
-                    ? "bg-cool border-cool text-on-accent"
-                    : "border-line text-ink-dim hover:text-ink hover:border-ink-faint"
-                }`}
-              >
-                {voce.label}
+    <>
+      <header className="safe-top sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur">
+        <div className="max-w-[1180px] mx-auto px-5 py-3.5 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <MenuHamburger />
+            <div className="flex items-baseline gap-x-2 gap-y-0.5 flex-wrap min-w-0">
+              <Link href="/" className="font-cond font-bold text-[22px] tracking-[0.06em] uppercase flex items-baseline gap-2 flex-shrink-0">
+                <span className="w-[7px] h-[7px] rounded-full bg-cool inline-block pulse-dot" />
+                {t("siteName")}
               </Link>
-            ))}
-          </nav>
-        )}
-
-        <div className="flex items-center gap-3">
-          <div className="font-mono text-right leading-relaxed">
-            <div className="text-[13px] text-ink-dim">{ora}</div>
-            <div className="text-xs text-ink-faint">{data}</div>
+              {/* Niente `truncate` (09/10/2026): su schermi molto stretti
+                  (~360px, verificato con Playwright) un titolo lungo come
+                  "Dentisti & Odontoiatri" troncato con ellissi diventava
+                  illeggibile ("– DEN…"). `flex-wrap` sul contenitore sopra
+                  lo fa invece scendere a capo sotto "FVG MONITOR" quando
+                  non c'è spazio, restando sempre leggibile per intero. */}
+              {titoloSezione && (
+                <span className="font-cond font-semibold text-sm tracking-[0.04em] uppercase text-ink-faint">
+                  – {titoloSezione}
+                </span>
+              )}
+            </div>
           </div>
-          {mostraSelettoreLingua && <LanguageSwitcher />}
-          <ThemeToggle />
+
+          {mostraSelettoreProvincia && (
+            <nav aria-label={t("provinceNav")} className="flex gap-0.5 font-cond font-semibold text-sm flex-wrap">
+              {voci.map((voce) => (
+                <Link
+                  key={voce.key}
+                  href={voce.href}
+                  aria-current={voce.key === paginaAttiva ? "page" : undefined}
+                  className={`px-3 py-1.5 rounded border transition-colors ${
+                    voce.key === paginaAttiva
+                      ? "bg-cool border-cool text-on-accent"
+                      : "border-line text-ink-dim hover:text-ink hover:border-ink-faint"
+                  }`}
+                >
+                  {voce.label}
+                </Link>
+              ))}
+            </nav>
+          )}
+
+          <div className="flex items-center gap-3">
+            <div className="font-mono text-right leading-relaxed">
+              <div className="text-[13px] text-ink-dim">{ora}</div>
+              <div className="text-xs text-ink-faint">{data}</div>
+            </div>
+            {mostraSelettoreLingua && <LanguageSwitcher />}
+            <ThemeToggle />
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+      {/* Montato qui (non in ogni singolo page.tsx, 58 pagine) così compare
+          su tutto il sito: v. components/AvvisoDatiObsoleti.tsx e il
+          commento su SOGLIA_NUMERO_OBSOLETE_PER_AVVISO_SITO in
+          lib/freschezza.ts. Fuori dall'header stesso (niente `sticky`,
+          a differenza di AlertBannerLive che in homepage resta nel flusso
+          normale sotto l'header già sticky) — stessa scelta di
+          AlertBanner/AlertBannerLive. */}
+      <AvvisoDatiObsoleti />
+    </>
   );
 }

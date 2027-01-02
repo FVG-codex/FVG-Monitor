@@ -1,0 +1,522 @@
+diff --git a/components/FarmaciePage.tsx b/components/FarmaciePage.tsx
+index 44fb040..e932d4b 100644
+--- a/components/FarmaciePage.tsx
++++ b/components/FarmaciePage.tsx
+@@ -12,11 +12,14 @@ import {
+   type SnapshotFarmacie,
+   type VoceFarmacia,
+   diTurnoOggi,
++  diTurnoDomani,
+   apertaOggi,
+   formattaFascia,
+   statoApertura,
+   adessoEuropeRome,
+   prossimaDomenicaEuropeRome,
++  domaniIso,
++  conOrariDelGiorno,
+ } from "@/lib/farmacie";
+ import { StatoApertoBadge } from "@/components/StatoApertoBadge";
+ import { intlLocale } from "@/lib/intlLocale";
+@@ -61,8 +64,16 @@ function formattaData(iso: string, locale: string): string {
+ // minuti e l'elenco compare da solo, senza bisogno di altri interventi.
+ export type VarianteFarmacie = "tutte" | "turno" | "domenica";
+ 
+-function passaFiltro(variante: VarianteFarmacie, f: VoceFarmacia): boolean {
+-  if (variante === "turno") return diTurnoOggi(f);
++// "Oggi"/"Domani" (31/12/2026, richiesto dall'utente): solo per
++// variante "turno" — le altre due varianti non hanno un selettore
++// giorno, `giorno` resta sempre "oggi" per loro. Vedi la nota su
++// orariDomani in lib/farmacie.ts per i limiti di completezza del dato
++// "domani" (scarso per buona parte della giornata, si completa da
++// solo) — comunicati in UI sotto, non nascosti.
++type Giorno = "oggi" | "domani";
++
++function passaFiltro(variante: VarianteFarmacie, giorno: Giorno, f: VoceFarmacia): boolean {
++  if (variante === "turno") return giorno === "domani" ? diTurnoDomani(f) : diTurnoOggi(f);
+   if (variante === "domenica") return apertaOggi(f);
+   return true;
+ }
+@@ -79,6 +90,8 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
+   // è specifico della provincia.
+   const [comuneSel, setComuneSel] = useState<string | null>(null);
+   const [ricerca, setRicerca] = useState("");
++  // Solo per variante "turno" (vedi tipo Giorno sopra) — default "oggi".
++  const [giorno, setGiorno] = useState<Giorno>("oggi");
+   const t = useTranslations("farmacie");
+   const tChrome = useTranslations("chrome");
+   const locale = useLocale();
+@@ -133,8 +146,8 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
+   // sia del filtro finale, e il suo conteggio è quello mostrato da
+   // "Tutti i comuni".
+   const baseProvincia = useMemo(
+-    () => tutteLaProvincia.filter((f) => passaFiltro(variante, f)),
+-    [tutteLaProvincia, variante]
++    () => tutteLaProvincia.filter((f) => passaFiltro(variante, giorno, f)),
++    [tutteLaProvincia, variante, giorno]
+   );
+ 
+   // Comuni presenti nella provincia corrente, con conteggio, in ordine
+@@ -158,13 +171,25 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
+     return lista;
+   }, [baseProvincia, comuneSel, ricerca]);
+ 
+-  // Conteggio per i tab provincia: coerente col filtro di variante, non
+-  // il totale grezzo della snapshot (altrimenti "Trieste (94)" nella
+-  // pagina Turno mostrerebbe il totale di TUTTE le farmacie di Trieste,
+-  // non solo quelle di turno oggi).
++  // Farmacie pronte per la visualizzazione (elenco + mappa): per
++  // variante "turno" con giorno "domani", le fasce mostrate sono quelle
++  // di domani (orariDomani), non quelle di oggi — vedi conOrariDelGiorno()
++  // in lib/farmacie.ts, che riusa lo stesso campo `orariOggi` letto da
++  // tutto il resto del rendering (nessuna duplicazione di UI per i due
++  // giorni).
++  const farmacieVisualizzate = useMemo(
++    () => conOrariDelGiorno(farmacie, variante === "turno" ? giorno : "oggi"),
++    [farmacie, variante, giorno]
++  );
++
++  // Conteggio per i tab provincia: coerente col filtro di variante (e,
++  // per "turno", col giorno selezionato), non il totale grezzo della
++  // snapshot (altrimenti "Trieste (94)" nella pagina Turno mostrerebbe
++  // il totale di TUTTE le farmacie di Trieste, non solo quelle di
++  // turno).
+   function conteggioProvincia(p: ProvinciaSlug): number {
+     const lista = dati?.per_provincia[p]?.farmacie ?? [];
+-    return lista.filter((f) => passaFiltro(variante, f)).length;
++    return lista.filter((f) => passaFiltro(variante, giorno, f)).length;
+   }
+ 
+   const nomeProvincia = PROVINCE_LIST.find((p) => p.slug === tab)?.nome ?? tab;
+@@ -177,13 +202,26 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
+ 
+   const titolo = variante === "turno" ? t("titoloTurno") : variante === "domenica" ? t("titoloDomenica") : t("titoloTutte");
+   const descrizione =
+-    variante === "turno" ? t("descrizioneTurno") : variante === "domenica" ? t("descrizioneDomenica") : t("descrizioneTutte");
++    variante === "turno"
++      ? giorno === "domani"
++        ? t("descrizioneTurnoDomani")
++        : t("descrizioneTurno")
++      : variante === "domenica"
++        ? t("descrizioneDomenica")
++        : t("descrizioneTutte");
+   // Per "domenica" il paragrafo base usa la data della DOMENICA mostrata
+   // (domenicaTarget), non quella della snapshot (`dati.data`) — le due
+   // coincidono quando il dato è disponibile, ma quando non lo è ancora
+   // vogliamo comunque mostrare la domenica corretta nel testo, non la
+-  // data di oggi.
+-  const dataParagrafo = variante === "domenica" ? domenicaTarget : dati?.data;
++  // data di oggi. Per "turno" con giorno "domani", analogamente, si
++  // mostra la data di domani (calcolata da domaniIso()), non quella
++  // della snapshot.
++  const dataParagrafo =
++    variante === "domenica"
++      ? domenicaTarget
++      : variante === "turno" && giorno === "domani" && dati?.data
++        ? domaniIso(dati.data)
++        : dati?.data;
+ 
+   return (
+     <>
+@@ -197,7 +235,13 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
+             descrizione,
+             data: dataParagrafo ? ` — ${formattaData(dataParagrafo, locale)}` : "",
+           })}
+-          {variante === "turno" ? t("noteTurno") : variante === "domenica" ? t("noteDomenica") : t("noteTutte")}
++          {variante === "turno"
++            ? giorno === "domani"
++              ? t("noteTurnoDomani")
++              : t("noteTurno")
++            : variante === "domenica"
++              ? t("noteDomenica")
++              : t("noteTutte")}
+         </p>
+ 
+         {stato === "loading" && <p className="text-ink-faint text-sm font-mono">{t("caricamentoFarmacie")}</p>}
+@@ -215,6 +259,39 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
+ 
+         {stato === "ready" && dati && domenicaDisponibile && (
+           <>
++            {/* Selettore Oggi/Domani (31/12/2026) — solo variante
++                "turno". L'avviso che segue è SEMPRE visibile quando è
++                selezionato "Domani" (non solo a elenco vuoto): il dato
++                di domani si completa in modo progressivo nel corso
++                della giornata, quindi anche un elenco non vuoto
++                potrebbe non essere ancora completo — vedi nota su
++                orariDomani in lib/farmacie.ts. */}
++            {variante === "turno" && (
++              <div className="flex gap-1.5 flex-wrap mb-3">
++                <button
++                  onClick={() => setGiorno("oggi")}
++                  aria-pressed={giorno === "oggi"}
++                  className={`px-3 py-1.5 rounded text-xs font-cond font-semibold uppercase tracking-wide transition-colors ${
++                    giorno === "oggi" ? "bg-cool text-on-accent" : "border border-line text-ink-dim hover:text-ink"
++                  }`}
++                >
++                  {t("oggi")}
++                </button>
++                <button
++                  onClick={() => setGiorno("domani")}
++                  aria-pressed={giorno === "domani"}
++                  className={`px-3 py-1.5 rounded text-xs font-cond font-semibold uppercase tracking-wide transition-colors ${
++                    giorno === "domani" ? "bg-cool text-on-accent" : "border border-line text-ink-dim hover:text-ink"
++                  }`}
++                >
++                  {t("domani")}
++                </button>
++              </div>
++            )}
++            {variante === "turno" && giorno === "domani" && (
++              <p className="text-ink-faint text-xs font-mono mb-3 max-w-prose">{t("notaDomani")}</p>
++            )}
++
+             <div className="flex gap-1.5 flex-wrap mb-3">
+               {PROVINCE_LIST.map((p) => (
+                 <button
+@@ -285,14 +362,16 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
+                       const luogo = comuneSel
+                         ? tChrome("aComune", { luogo: comuneSel })
+                         : tChrome("inProvinciaDi", { provincia: nomeProvincia });
+-                      if (variante === "turno") return t("nessunaDiTurno", { luogo });
++                      if (variante === "turno") {
++                        return giorno === "domani" ? t("nessunaDiTurnoDomani", { luogo }) : t("nessunaDiTurno", { luogo });
++                      }
+                       if (variante === "domenica") return t("nessunaDomenica", { luogo });
+                       return t("nessunaTrovata", { luogo });
+                     })()}
+                   </p>
+                 ) : (
+                   <div className="max-h-[460px] overflow-y-auto flex flex-col">
+-                    {farmacie.map((f, i) => (
++                    {farmacieVisualizzate.map((f, i) => (
+                       <div key={`${f.nome}-${i}`} className={`py-3 ${i > 0 ? "border-t border-line" : ""}`}>
+                         <div className="flex items-baseline justify-between gap-2 min-w-0">
+                           <span className="text-sm font-semibold truncate">{f.nome}</span>
+@@ -332,7 +411,7 @@ export function FarmaciePage({ variante }: { variante: VarianteFarmacie }) {
+                   style={{ height: 460 }}
+                   className="rounded overflow-hidden"
+                 >
+-                  <FarmacieMap farmacie={farmacie} centro={centroProvincia[tab]} adesso={adesso} />
++                  <FarmacieMap farmacie={farmacieVisualizzate} centro={centroProvincia[tab]} adesso={adesso} />
+                 </div>
+               </Panel>
+             </div>
+diff --git a/lib/farmacie.ts b/lib/farmacie.ts
+index 6d6f96e..58af07a 100644
+--- a/lib/farmacie.ts
++++ b/lib/farmacie.ts
+@@ -29,6 +29,16 @@ export type VoceFarmacia = {
+   lat: number | null;
+   lon: number | null;
+   orariOggi: FasciaOraria[];
++  // "Domani" (31/12/2026, richiesto dall'utente per /farmacie-di-turno):
++  // fasce il cui `da` cade nella data di domani, stesso dataset di
++  // orariOggi (vedi ingestFarmacie() in scripts/ingest-light.mjs). Quasi
++  // sempre VUOTO: verificato dal vivo sul dataset reale che, in un
++  // momento qualunque della giornata, solo una manciata di farmacie su
++  // 417 ha già una fascia di domani pubblicata (il resto compare più
++  // avanti nella stessa giornata, mano a mano che la Regione aggiorna il
++  // dato) — vedi diTurnoDomani() sotto e la nota in FarmaciePage.tsx su
++  // come questo viene comunicato in UI, mai nascosto.
++  orariDomani: FasciaOraria[];
+ };
+ 
+ export type FarmacieProvincia = { totale: number; farmacie: VoceFarmacia[] };
+@@ -42,6 +52,43 @@ export function diTurnoOggi(f: VoceFarmacia): boolean {
+   return f.orariOggi.some((o) => o.tipo === "turno");
+ }
+ 
++// "Domani" (31/12/2026) — stessa logica di diTurnoOggi(), sul campo
++// orariDomani invece di orariOggi. Vedi la nota su quel campo per i
++// limiti di completezza del dato: una farmacia "di turno domani" qui
++// è certamente corretta quando risulta tale (il dato non viene mai
++// inventato), ma l'ASSENZA di una farmacia da questo elenco non
++// significa necessariamente "non è di turno domani" — può solo
++// significare "la Regione non l'ha ancora pubblicato".
++export function diTurnoDomani(f: VoceFarmacia): boolean {
++  return f.orariDomani.some((o) => o.tipo === "turno");
++}
++
++// Data di domani da una data "YYYY-MM-DD" già in Europe/Rome (stessa
++// convenzione di prossimaDomenicaEuropeRome() sopra: una data pura va
++// trattata come UTC mezzanotte, nessun fuso da applicare una seconda
++// volta).
++export function domaniIso(oggiIso: string): string {
++  const d = new Date(`${oggiIso}T00:00:00Z`);
++  d.setUTCDate(d.getUTCDate() + 1);
++  return d.toISOString().slice(0, 10);
++}
++
++// Usata da FarmaciePage.tsx per mostrare le fasce del giorno selezionato
++// (oggi/domani) con lo STESSO codice di rendering/mappa già esistente,
++// che legge `orariOggi` — invece di duplicare la UI per i due giorni,
++// qui si restituisce una copia delle farmacie con `orariOggi` sostituito
++// dalle fasce del giorno scelto. Effetto collaterale voluto e corretto:
++// statoApertura() confronta sempre le fasce con la data di OGGI reale
++// (orologio del visitatore) — per una farmacia mostrata nella vista
++// "domani", le sue fasce sono datate domani, quindi statoApertura()
++// restituisce sempre "sconosciuto" (nessun pallino aperta/chiusa), che è
++// esattamente la risposta onesta: non si può sapere se una farmacia è
++// aperta "adesso" in un giorno che non è ancora iniziato.
++export function conOrariDelGiorno(farmacie: VoceFarmacia[], giorno: "oggi" | "domani"): VoceFarmacia[] {
++  if (giorno === "oggi") return farmacie;
++  return farmacie.map((f) => ({ ...f, orariOggi: f.orariDomani }));
++}
++
+ // "Aperta domenica" (20/12/2026, richiesto dall'utente): a differenza di
+ // diTurnoOggi() sopra, qui contano TUTTE le fasce di oggi, normali
+ // incluse — non solo quelle di turno. Verificato sul dataset reale di
+diff --git a/messages/de.json b/messages/de.json
+index 5651881..02d5b4e 100644
+--- a/messages/de.json
++++ b/messages/de.json
+@@ -635,20 +635,26 @@
+     "titoloTutte": "Alle Apotheken",
+     "titoloDomenica": "Sonntags geöffnete Apotheken",
+     "descrizioneTurno": "Apotheken mit heutiger Sonderöffnung (Bereitschaftsdienst)",
++    "descrizioneTurnoDomani": "Apotheken mit Sonderöffnungszeiten (Bereitschaftsdienst) morgen",
+     "descrizioneTutte": "Vollständige Liste der Apotheken",
+     "descrizioneDomenica": "Apotheken, die am kommenden Sonntag geöffnet sind",
+     "paragrafoBase": "{descrizione}{data} in Friuli Venezia Giulia — Quelle: Regione Autonoma FVG (dati.friuliveneziagiulia.it), täglich um 01:00 Uhr aktualisiert.",
+     "noteTurno": " Enthält nicht die regulären Öffnungszeiten der Apotheken, nur die heutigen Sonderöffnungen.",
++    "noteTurnoDomani": " Enthält nicht die regulären Öffnungszeiten der Apotheken, nur die Sonderöffnungen von morgen.",
+     "noteTutte": " Die angezeigten Öffnungszeiten sind die heutigen (reguläre und etwaige Sonderöffnungszeiten) — die Quelle veröffentlicht keinen festen Wochenplan, nur eine tägliche Aktualisierung.",
+     "noteDomenica": " Enthält sowohl Sonderöffnungszeiten (Bereitschaftsdienst) als auch eventuelle reguläre Sonntagsöffnungszeiten — die Liste aktualisiert sich jede Woche von selbst, sobald die Region die Daten veröffentlicht (meist am Samstagabend oder in derselben Nacht).",
+     "nonAncoraPubblicato": "Die am {data} geöffneten Apotheken wurden von der Region noch nicht veröffentlicht — die Daten erscheinen meist am Samstagabend oder in derselben Nacht. Diese Seite aktualisiert sich automatisch, sobald sie verfügbar sind.",
+     "caricamentoFarmacie": "Apotheken werden geladen…",
+     "nonDisponibili": "Apothekendaten derzeit nicht verfügbar.",
+     "nessunaDiTurno": "Keine Bereitschaftsapotheke heute{luogo}.",
++    "nessunaDiTurnoDomani": "Keine Bereitschaftsapotheke morgen{luogo} (siehe Hinweis oben: die Liste für morgen ist möglicherweise noch nicht vollständig).",
+     "nessunaTrovata": "Keine Apotheke gefunden{luogo}.",
+     "nessunaDomenica": "Keine Apotheke am Sonntag geöffnet{luogo}.",
+     "orarioNonDisponibile": "Öffnungszeiten nicht verfügbar",
+-    "mappaAriaLabel": "Karte der Apotheken{luogo} — entsprechende Textliste im Feld daneben"
++    "mappaAriaLabel": "Karte der Apotheken{luogo} — entsprechende Textliste im Feld daneben",
++    "oggi": "Heute",
++    "domani": "Morgen",
++    "notaDomani": "Die Liste für morgen wird von der Region im Laufe des heutigen Tages schrittweise veröffentlicht: am frühen Morgen kann sie sehr unvollständig oder leer sein und füllt sich von selbst (ohne die Seite neu zu laden), sobald die Daten verfügbar werden."
+   },
+   "guardieMediche": {
+     "titolo": "Ärztlicher Bereitschaftsdienst",
+diff --git a/messages/en.json b/messages/en.json
+index 440d9e5..082d20a 100644
+--- a/messages/en.json
++++ b/messages/en.json
+@@ -635,20 +635,26 @@
+     "titoloTutte": "All pharmacies",
+     "titoloDomenica": "Pharmacies open on Sunday",
+     "descrizioneTurno": "Pharmacies with a special (on-duty) opening today",
++    "descrizioneTurnoDomani": "Pharmacies with special (on-duty) opening hours tomorrow",
+     "descrizioneTutte": "Full list of pharmacies",
+     "descrizioneDomenica": "Pharmacies open next Sunday",
+     "paragrafoBase": "{descrizione}{data} in Friuli Venezia Giulia — source: Regione Autonoma FVG (dati.friuliveneziagiulia.it), updated daily at 01:00.",
+     "noteTurno": " Does not include pharmacies' regular hours, only today's special openings.",
++    "noteTurnoDomani": " Does not include pharmacies' ordinary hours, only tomorrow's special openings.",
+     "noteTutte": " The hours shown are today's (regular and any special on-duty hours) — the source does not publish a fixed weekly schedule, only a daily update.",
+     "noteDomenica": " Includes both special (on-duty) hours and any regular Sunday hours — the list updates itself every week, as soon as the Region publishes the data (usually Saturday evening or that same night).",
+     "nonAncoraPubblicato": "The pharmacies open on {data} haven't been published by the Region yet — the data is usually released on Saturday evening or that same night. This page updates itself automatically as soon as it's available.",
+     "caricamentoFarmacie": "Loading pharmacies…",
+     "nonDisponibili": "Pharmacy data not available right now.",
+     "nessunaDiTurno": "No pharmacy on duty today{luogo}.",
++    "nessunaDiTurnoDomani": "No on-duty pharmacy tomorrow{luogo} (see the note above: tomorrow's list may not be complete yet).",
+     "nessunaTrovata": "No pharmacy found{luogo}.",
+     "nessunaDomenica": "No pharmacy open on Sunday{luogo}.",
+     "orarioNonDisponibile": "Hours not available",
+-    "mappaAriaLabel": "Map of pharmacies{luogo} — equivalent text listing in the panel alongside"
++    "mappaAriaLabel": "Map of pharmacies{luogo} — equivalent text listing in the panel alongside",
++    "oggi": "Today",
++    "domani": "Tomorrow",
++    "notaDomani": "Tomorrow's list is published by the Region progressively throughout today: it may be very incomplete or empty early in the day, and fills in on its own (no need to reload the page) as the data becomes available."
+   },
+   "guardieMediche": {
+     "titolo": "On-Call Doctors",
+diff --git a/messages/hr.json b/messages/hr.json
+index c869f7d..8e25811 100644
+--- a/messages/hr.json
++++ b/messages/hr.json
+@@ -635,20 +635,26 @@
+     "titoloTutte": "Sve ljekarne",
+     "titoloDomenica": "Ljekarne otvorene nedjeljom",
+     "descrizioneTurno": "Ljekarne s izvanrednim radnim vremenom (smjena) danas",
++    "descrizioneTurnoDomani": "Ljekarne s izvanrednim radnim vremenom (dežurstvo) sutra",
+     "descrizioneTutte": "Kompletan popis ljekarni",
+     "descrizioneDomenica": "Ljekarne otvorene sljedeće nedjelje",
+     "paragrafoBase": "{descrizione}{data} u Friuli Venezia Giulia — izvor: Regione Autonoma FVG (dati.friuliveneziagiulia.it), ažurirano svakog dana u 01:00.",
+     "noteTurno": "Ne uključuje uobičajeno radno vrijeme ljekarne, samo današnja izvanredna otvaranja.",
++    "noteTurnoDomani": " Ne uključuje redovno radno vrijeme ljekarni, samo sutrašnja izvanredna otvaranja.",
+     "noteTutte": "Prikazana vremena su današnja vremena (normalne i sve izvanredne smjene) — izvor ne objavljuje fiksni tjedni raspored, samo dnevno ažuriranje.",
+     "noteDomenica": "Uključuje i izvanredno (dežurno) radno vrijeme i eventualno redovito nedjeljno radno vrijeme — popis se sam ažurira svaki tjedan, čim Regija objavi podatke (obično subotom navečer ili iste noći).",
+     "nonAncoraPubblicato": "Ljekarne otvorene {data} Regija još nije objavila — podaci se obično objavljuju subotom navečer ili iste noći. Ova stranica će se automatski ažurirati čim podaci budu dostupni.",
+     "caricamentoFarmacie": "Učitavanje ljekarni…",
+     "nonDisponibili": "Podaci o ljekarni trenutno nisu dostupni.",
+     "nessunaDiTurno": "Danas nema dežurne ljekarne{luogo}.",
++    "nessunaDiTurnoDomani": "Nema dežurne ljekarne sutra{luogo} (vidi napomenu gore: popis za sutra možda još nije potpun).",
+     "nessunaTrovata": "Ljekarna nije pronađena{luogo}.",
+     "nessunaDomenica": "Nema ljekarne otvorene nedjeljom{luogo}.",
+     "orarioNonDisponibile": "Vremena nisu dostupna",
+-    "mappaAriaLabel": "Karta ljekarne{luogo} — ekvivalentni tekstualni popis u susjednoj ploči"
++    "mappaAriaLabel": "Karta ljekarne{luogo} — ekvivalentni tekstualni popis u susjednoj ploči",
++    "oggi": "Danas",
++    "domani": "Sutra",
++    "notaDomani": "Popis za sutra Regija objavljuje postupno tijekom današnjeg dana: rano ujutro može biti vrlo nepotpun ili prazan, a popunjava se sam (bez potrebe za ponovnim učitavanjem stranice) kako podaci postaju dostupni."
+   },
+   "guardieMediche": {
+     "titolo": "Dežurna medicinska služba",
+diff --git a/messages/it.json b/messages/it.json
+index 61b2f29..3ec408c 100644
+--- a/messages/it.json
++++ b/messages/it.json
+@@ -635,20 +635,26 @@
+     "titoloTutte": "Tutte le farmacie",
+     "titoloDomenica": "Farmacie aperte domenica",
+     "descrizioneTurno": "Farmacie con apertura straordinaria (turno) oggi",
++    "descrizioneTurnoDomani": "Farmacie con apertura straordinaria (turno) domani",
+     "descrizioneTutte": "Elenco completo delle farmacie",
+     "descrizioneDomenica": "Farmacie aperte la prossima domenica",
+     "paragrafoBase": "{descrizione}{data} in Friuli Venezia Giulia — fonte: Regione Autonoma FVG (dati.friuliveneziagiulia.it), aggiornato ogni giorno alle 01:00.",
+     "noteTurno": " Non include l'orario ordinario delle farmacie, solo le aperture straordinarie di oggi.",
++    "noteTurnoDomani": " Non include l'orario ordinario delle farmacie, solo le aperture straordinarie di domani.",
+     "noteTutte": " Gli orari mostrati sono quelli di oggi (normali ed eventuali turni straordinari) — la fonte non pubblica un orario settimanale fisso, solo un aggiornamento giornaliero.",
+     "noteDomenica": " Include sia gli orari straordinari (turno) sia gli eventuali orari normali della domenica — l'elenco si aggiorna da solo ogni settimana, appena la Regione pubblica il dato (di solito la sera di sabato o la notte stessa).",
+     "nonAncoraPubblicato": "Le farmacie aperte domenica {data} non sono ancora state pubblicate dalla Regione — il dato esce di solito la sera di sabato o la notte stessa. Questa pagina si aggiorna da sola non appena è disponibile.",
+     "caricamentoFarmacie": "Caricamento farmacie…",
+     "nonDisponibili": "Dati farmacie non disponibili al momento.",
+     "nessunaDiTurno": "Nessuna farmacia di turno oggi{luogo}.",
++    "nessunaDiTurnoDomani": "Nessuna farmacia di turno domani{luogo} (vedi avviso sopra: l'elenco di domani potrebbe non essere ancora completo).",
+     "nessunaTrovata": "Nessuna farmacia trovata{luogo}.",
+     "nessunaDomenica": "Nessuna farmacia aperta domenica{luogo}.",
+     "orarioNonDisponibile": "Orario non disponibile",
+-    "mappaAriaLabel": "Mappa delle farmacie{luogo} — elenco testuale equivalente nel pannello a fianco"
++    "mappaAriaLabel": "Mappa delle farmacie{luogo} — elenco testuale equivalente nel pannello a fianco",
++    "oggi": "Oggi",
++    "domani": "Domani",
++    "notaDomani": "L'elenco di domani viene pubblicato dalla Regione in modo progressivo nel corso della giornata odierna: all'inizio della giornata può essere molto incompleto o vuoto, e si completa da solo (senza bisogno di ricaricare la pagina) man mano che il dato diventa disponibile."
+   },
+   "guardieMediche": {
+     "titolo": "Guardie Mediche",
+diff --git a/messages/sl.json b/messages/sl.json
+index 666070e..5e44a55 100644
+--- a/messages/sl.json
++++ b/messages/sl.json
+@@ -635,20 +635,26 @@
+     "titoloTutte": "Vse lekarne",
+     "titoloDomenica": "Lekarne, odprte ob nedeljah",
+     "descrizioneTurno": "Lekarne s posebnim (dežurnim) delovnim časom danes",
++    "descrizioneTurnoDomani": "Lekarne z izrednim obratovalnim časom (dežurstvo) jutri",
+     "descrizioneTutte": "Celoten seznam lekarn",
+     "descrizioneDomenica": "Lekarne, odprte naslednjo nedeljo",
+     "paragrafoBase": "{descrizione}{data} v Friuli Venezia Giulia — vir: Regione Autonoma FVG (dati.friuliveneziagiulia.it), posodobljeno dnevno ob 1.00.",
+     "noteTurno": " Ne vključuje rednega delovnega časa lekarn, le današnja posebna dežurstva.",
++    "noteTurnoDomani": " Ne vključuje rednega obratovalnega časa lekarn, samo jutrišnja izredna odprtja.",
+     "noteTutte": " Prikazan delovni čas je današnji (redni in morebitni posebni dežurni čas) — vir ne objavlja fiksnega tedenskega urnika, le dnevno posodobitev.",
+     "noteDomenica": " Vključuje posebni (dežurni) delovni čas in morebitni redni nedeljski delovni čas — seznam se samodejno posodobi vsak teden, takoj ko Dežela objavi podatke (običajno v soboto zvečer ali isto noč).",
+     "nonAncoraPubblicato": "Lekarn, odprtih {data}, Dežela še ni objavila — podatki so običajno na voljo v soboto zvečer ali isto noč. Ta stran se bo samodejno posodobila, ko bodo podatki na voljo.",
+     "caricamentoFarmacie": "Nalaganje lekarn…",
+     "nonDisponibili": "Podatki o lekarnah trenutno niso na voljo.",
+     "nessunaDiTurno": "Danes ni dežurne lekarne{luogo}.",
++    "nessunaDiTurnoDomani": "Jutri ni dežurne lekarne{luogo} (glej opombo zgoraj: seznam za jutri morda še ni popoln).",
+     "nessunaTrovata": "Ni bila najdena nobena lekarna{luogo}.",
+     "nessunaDomenica": "Nobena lekarna ni odprta ob nedeljah{luogo}.",
+     "orarioNonDisponibile": "Delovni čas ni na voljo",
+-    "mappaAriaLabel": "Zemljevid lekarn{luogo} — enakovreden besedilni seznam v sosednji plošči"
++    "mappaAriaLabel": "Zemljevid lekarn{luogo} — enakovreden besedilni seznam v sosednji plošči",
++    "oggi": "Danes",
++    "domani": "Jutri",
++    "notaDomani": "Seznam za jutri Regija objavlja postopoma med današnjim dnem: zgodaj zjutraj je lahko zelo nepopoln ali prazen, nato pa se sam dopolnjuje (brez potrebe po ponovnem nalaganju strani), ko postanejo podatki na voljo."
+   },
+   "guardieMediche": {
+     "titolo": "Dežurna zdravstvena služba",
+diff --git a/scripts/ingest-light.mjs b/scripts/ingest-light.mjs
+index e43e1b5..1f1ce2c 100644
+--- a/scripts/ingest-light.mjs
++++ b/scripts/ingest-light.mjs
+@@ -3081,6 +3081,30 @@ async function ingestBalneazione() {
+ // ricettive. Un'unica ingestione, un'unica snapshot Supabase — le due
+ // pagine filtrano client-side lo stesso dato (`diTurnoOggi()` in
+ // `lib/farmacie.ts`), nessun bisogno di due fetch separati.
++//
++// Estensione 31/12/2026 — `orariDomani`: richiesto dall'utente un
++// selettore "Oggi"/"Domani" su `/farmacie-di-turno`. Verificato dal vivo
++// sul dataset reale (query dirette all'endpoint Socrata, non solo sul
++// nome del dataset) PRIMA di scrivere questo codice:
++// - Il dataset contiene occasionalmente fasce il cui `orari_N_da` è
++//   datato DOMANI (non solo l'`orari_N_a` di un turno notturno che
++//   finisce domani mattina, già gestito da `orariOggi` — qui si tratta
++//   di una fascia che INIZIA domani). Esempio reale verificato il
++//   31/12/2026 (vigilia di un festivo, Capodanno): farmacia "Tre Effe"
++//   di Maniago con due fasce "turno" datate domani (08:30–12:30 e
++//   15:30–19:30), un quadro di turno completo per quel giorno.
++// - Questo dato è però MOLTO scarso nella maggior parte dei momenti
++//   della giornata: verificato con conteggi reali (`$where=orari_N_da>=
++//   'domani'&$select=count(*)` per N da 0 a 6) che solo 3-5 farmacie su
++//   417 avevano già una fascia di domani pubblicata nel momento della
++//   verifica (metà mattina del 31/12) — il quadro si completa
++//   progressivamente nel corso della giornata, non è mai garantito
++//   completo quando viene interrogato. Per questo in UI (vedi
++//   FarmaciePage.tsx) la vista "Domani" mostra sempre un avviso onesto
++//   sulla possibile incompletezza, non solo quando la lista è vuota.
++// - Stessa estrazione di `orariOggi` (fino a 17 fasce, normali E turno),
++//   solo con il confronto sulla data di domani invece di oggi — un'unica
++//   iterazione sulle fasce, non un secondo giro sulle righe.
+ // ---------------------------------------------------------------------
+ 
+ const FARMACIE_DATASET_URL = "https://www.dati.friuliveneziagiulia.it/resource/jbxd-m6xe.json";
+@@ -3109,6 +3133,15 @@ function oggiEuropeRome() {
+   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date());
+ }
+ 
++// Data di domani a partire da una data "YYYY-MM-DD" già in Europe/Rome
++// (stessa convenzione "data pura = UTC mezzanotte" usata altrove in
++// questo file, es. in oggiEuropeRome()/formattaFascia()).
++function domaniDaOggi(oggiIso) {
++  const d = new Date(`${oggiIso}T00:00:00Z`);
++  d.setUTCDate(d.getUTCDate() + 1);
++  return d.toISOString().slice(0, 10);
++}
++
+ async function ingestFarmacie() {
+   const url = `${FARMACIE_DATASET_URL}?$limit=1000`;
+   const res = await fetchConRetry(url);
+@@ -3124,6 +3157,7 @@ async function ingestFarmacie() {
+   }
+ 
+   const oggi = oggiEuropeRome();
++  const domani = domaniDaOggi(oggi);
+   const perProvincia = {};
+ 
+   for (const r of rows) {
+@@ -3132,17 +3166,22 @@ async function ingestFarmacie() {
+     if (!provincia || !nome) continue; // comune fuori regione, o riga senza nome — non dovrebbe capitare
+ 
+     // Fino a 17 fasce orarie per farmacia (orari_0_* … orari_16_*): tutte
+-    // quelle che iniziano oggi, normali E turno (non solo turno — vedi
+-    // nota sopra, serve anche alla pagina "Tutte le farmacie").
++    // quelle che iniziano oggi o domani, normali E turno (non solo
++    // turno — vedi nota sopra, serve anche alla pagina "Tutte le
++    // farmacie" e al selettore Oggi/Domani di "Farmacie di turno").
+     const orariOggi = [];
++    const orariDomani = [];
+     for (let i = 0; i <= 16; i++) {
+       const tipo = r[`orari_${i}_tipo`];
+       const da = r[`orari_${i}_da`];
+-      if ((tipo === "normale" || tipo === "turno") && typeof da === "string" && da.slice(0, 10) === oggi) {
+-        orariOggi.push({ da, a: r[`orari_${i}_a`] ?? null, tipo });
+-      }
++      if (!(tipo === "normale" || tipo === "turno") || typeof da !== "string") continue;
++      const fascia = { da, a: r[`orari_${i}_a`] ?? null, tipo };
++      const giornoFascia = da.slice(0, 10);
++      if (giornoFascia === oggi) orariOggi.push(fascia);
++      else if (giornoFascia === domani) orariDomani.push(fascia);
+     }
+     orariOggi.sort((a, b) => a.da.localeCompare(b.da));
++    orariDomani.sort((a, b) => a.da.localeCompare(b.da));
+ 
+     if (!perProvincia[provincia]) perProvincia[provincia] = { totale: 0, farmacie: [] };
+     const p = perProvincia[provincia];
+@@ -3155,6 +3194,7 @@ async function ingestFarmacie() {
+       lat: r.latitudine ? Number(r.latitudine) : null,
+       lon: r.longitudine ? Number(r.longitudine) : null,
+       orariOggi,
++      orariDomani,
+     });
+   }
+ 

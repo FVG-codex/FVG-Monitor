@@ -1184,6 +1184,10 @@
     "ultimaVerificaLabel": "Überprüft am {data}",
     "vediSuOsm": "Auf OpenStreetMap ansehen →"
   },
+  "avvisoDati": {
+    "badgeLabel": "Datenhinweis",
+    "messaggio": "Einige Bereiche der Website zeigen möglicherweise veraltete Daten: eine regionale Datenquelle ist vorübergehend nicht erreichbar. Die Website aktualisiert sich automatisch, sobald sie wieder verfügbar ist."
+  },
   "login": {
     "titolo": "Zugang beschränkt",
     "sottotitolo": "Benutzername und Passwort eingeben, um fortzufahren",

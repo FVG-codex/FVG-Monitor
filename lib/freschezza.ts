@@ -119,6 +119,33 @@ export function sogliaOrePer(id: string): number {
   return SOGLIE_ORE_PER_ID[id] ?? SOGLIA_ORE_DEFAULT;
 }
 
+// Avviso pubblico di "dati non aggiornati" (02/01/2027, richiesto
+// dall'utente dopo un guasto reale del certificato TLS di
+// dati.friuliveneziagiulia.it che ha reso obsolete ~100 fonti su 117 in
+// un colpo solo: "vorrei che apparisse un messaggio sul sito quando
+// questo succede") — v. components/AvvisoDatiObsoleti.tsx, montato da
+// components/TopHeader.tsx così compare su tutte le pagine del sito,
+// non solo in homepage (a differenza di AlertBannerLive, che resta
+// solo lì).
+//
+// Soglia deliberatamente più alta della semplice "almeno una fonte
+// obsoleta" usata da /admin/dati e dall'email di avviso: anche in
+// condizioni normali, senza nessun guasto in corso, qualche fonte
+// risulta sempre ferma da più del previsto per motivi noti e già
+// documentati a parte (es. mare:lignano, maree-osservate:lignano,
+// fiume:trieste, economia:*, meteo:pazzi-* — dataset con cadenza di
+// aggiornamento propria, più lenta della soglia generica di 4 ore) —
+// verificato il 02/01/2027: circa 7-8 fonti risultavano già obsolete
+// anche PRIMA che iniziasse il guasto del certificato. Un banner
+// pubblico che scattasse già a "1 fonte obsoleta" comparirebbe quindi
+// quasi sempre, perdendo ogni valore segnaletico. Questa soglia separa
+// il rumore di fondo noto da un guasto diffuso vero (quello del
+// 02/01/2027 ne ha toccate ~100 in un colpo) — costante isolata qui,
+// non nel componente, per poterla ritoccare in un solo posto se in
+// futuro cambiasse il numero di fonti monitorate o il rumore di fondo
+// "normale".
+export const SOGLIA_NUMERO_OBSOLETE_PER_AVVISO_SITO = 15;
+
 export function valutaFreschezza(righe: RigaSnapshot[], adesso: Date = new Date()): StatoFonte[] {
   return righe
     .map((r) => {

@@ -1184,6 +1184,10 @@
     "ultimaVerificaLabel": "Checked on {data}",
     "vediSuOsm": "View on OpenStreetMap →"
   },
+  "avvisoDati": {
+    "badgeLabel": "Data notice",
+    "messaggio": "Some sections of the site may show out-of-date data: a regional data source is temporarily unreachable. The site updates itself automatically as soon as it's back."
+  },
   "login": {
     "titolo": "Restricted access",
     "sottotitolo": "Enter your username and password to continue",

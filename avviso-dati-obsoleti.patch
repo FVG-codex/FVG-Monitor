@@ -1,0 +1,392 @@
+diff --git a/README.md b/README.md
+index cd31802..d7d9127 100644
+--- a/README.md
++++ b/README.md
+@@ -5788,6 +5788,51 @@ turno di stanotte) non è toccata e continua a contare normalmente.
+ con tre casi (solo coda di ieri → esclusa; turno diurno vero → incluso;
+ turno di stanotte → incluso) tutti corretti.
+ 
++## Avviso pubblico "dati non aggiornati" sul sito (02/01/2027)
++
++**Contesto**: guasto reale e prolungato del certificato TLS di
++`dati.friuliveneziagiulia.it` (02/01/2027), che ha reso obsolete ~100
++fonti su 117 in un colpo solo — già rilevato dal controllo giornaliero
++esistente (`app/api/cron/controllo-obsolescenza`, 29/11/2026) via email,
++ma invisibile a chi visita il sito stesso: nessuna delle pagine pubbliche
++segnalava che i dati mostrati potevano essere vecchi di ore.
++**Richiesto dall'utente**: "vorrei che apparisse un messaggio sul sito
++quando questo succede".
++
++**Implementazione**: nuovo componente `components/AvvisoDatiObsoleti.tsx`,
++montato da `components/TopHeader.tsx` (quindi visibile su tutte le pagine
++del sito, non solo in homepage come `AlertBannerLive`). Riusa la stessa
++query pubblica e la stessa logica di valutazione già usate da
++`/admin/dati` (`lib/freschezza.ts`: `valutaFreschezza()` +
++`applicaEccezioneSciRisultati()` per non farsi ingannare dalla bassa
++stagione sciistica) — nessuna nuova tabella o route.
++
++**Soglia, non "almeno 1 fonte obsoleta"**: anche in condizioni normali
++qualche fonte con cadenza propria (`mare:lignano`, `fiume:trieste`,
++`economia:*`, `meteo:pazzi-*`) risulta già oltre la soglia generica di 4
++ore — verificato il 02/01/2027, circa 7-8 fonti anche a guasto non
++ancora iniziato. Un banner che scattasse già a quel livello comparirebbe
++quasi sempre, perdendo significato. Il banner compare solo quando il
++numero di fonti obsolete supera `SOGLIA_NUMERO_OBSOLETE_PER_AVVISO_SITO`
++(15, costante isolata in `lib/freschezza.ts` per poterla ritoccare in un
++solo posto) — soglia scelta ben sopra il rumore di fondo noto e ben
++sotto la scala di un guasto diffuso vero (quello del 02/01/2027 ne ha
++toccate ~100).
++
++**Messaggio generico, nessun dettaglio tecnico**: il banner non elenca
++quali fonti sono ferme (quell'elenco resta riservato a `/admin/dati` e
++all'email di avviso) — dice solo che alcune sezioni potrebbero mostrare
++dati non aggiornati e che il sito si aggiorna da solo appena la fonte
++torna raggiungibile. Tradotto in tutte e 5 le lingue (namespace
++`avvisoDati` in `messages/*.json`).
++
++**Verifica**: `npx tsc --noEmit` e `next build` puliti. Test Playwright
++con richieste alla tabella `snapshots` intercettate e sostituite con
++dati finti, quattro scenari: rumore di fondo noto (7 fonti obsolete) →
++banner assente; guasto diffuso (20) → banner visibile; esattamente alla
++soglia (15) → visibile; appena sotto (14) → assente. Tutti corretti,
++inclusi i due casi limite esatti sulla soglia.
++
+ ## Homepage — rimosso il pannello Voli, aggiunti Farmacie aperte domenica e Guardie mediche (20/12/2026)
+ 
+ Richiesto dall'utente: rimuovere dalla homepage il pannello "Trieste
+diff --git a/components/AvvisoDatiObsoleti.tsx b/components/AvvisoDatiObsoleti.tsx
+new file mode 100644
+index 0000000..eed93f8
+--- /dev/null
++++ b/components/AvvisoDatiObsoleti.tsx
+@@ -0,0 +1,72 @@
++"use client";
++
++import { useEffect, useState } from "react";
++import { useTranslations } from "next-intl";
++import { supabase } from "@/lib/supabase";
++import {
++  valutaFreschezza,
++  applicaEccezioneSciRisultati,
++  SOGLIA_NUMERO_OBSOLETE_PER_AVVISO_SITO,
++  type RigaSnapshot,
++} from "@/lib/freschezza";
++
++// Avviso pubblico di "dati non aggiornati" (02/01/2027) — v. commento
++// esteso in lib/freschezza.ts (SOGLIA_NUMERO_OBSOLETE_PER_AVVISO_SITO)
++// per il motivo della soglia e dell'origine di questa richiesta.
++//
++// Deliberatamente un componente a parte da AlertBannerLive (non una
++// variante dello stesso componente): quello riguarda le allerte meteo
++// della Protezione Civile, con livelli di gravità e colori propri
++// (giallo/arancione/rosso) — mescolarli avrebbe reso ambiguo il colore
++// del banner ("è un'allerta meteo o un problema del sito?"). Qui non
++// esiste un "livello": o il numero di fonti obsolete supera la soglia,
++// o il banner non compare affatto — niente bisogno di varianti.
++//
++// Stessa query pubblica (client anon, RLS già permette SELECT su
++// `snapshots`) e stessa logica di valutazione usate da
++// components/AdminDatiPage.tsx, per restare coerenti con quella pagina
++// interna — compresa l'eccezione per "sci:risultati"
++// (applicaEccezioneSciRisultati), altrimenti la bassa stagione sciistica
++// da sola potrebbe far scattare il banner a torto.
++//
++// Nessun dettaglio tecnico mostrato qui (niente elenco di id/moduli):
++// il pubblico del sito non ha bisogno di sapere QUALI fonti sono ferme,
++// solo che alcuni dati potrebbero non essere aggiornati — l'elenco
++// completo resta riservato a /admin/dati e all'email di avviso.
++export function AvvisoDatiObsoleti() {
++  const [numeroObsolete, setNumeroObsolete] = useState(0);
++  const t = useTranslations("avvisoDati");
++
++  useEffect(() => {
++    let attivo = true;
++    async function carica() {
++      const { data, error } = await supabase.from("snapshots").select("id, module, zone, updated_at");
++      if (!attivo || error || !data) return;
++      const fonti = await applicaEccezioneSciRisultati(supabase, valutaFreschezza(data as RigaSnapshot[]));
++      if (!attivo) return;
++      setNumeroObsolete(fonti.filter((f) => f.obsoleta).length);
++    }
++    carica();
++    // Stesso intervallo di ricontrollo di AlertBannerLive (10 minuti):
++    // non serve un segnale in tempo reale, il banner serve solo a non
++    // far sembrare il sito "rotto" durante un guasto già in corso da
++    // ore — un ritardo di qualche minuto nel comparire/sparire non ha
++    // conseguenze pratiche.
++    const id = setInterval(carica, 10 * 60 * 1000);
++    return () => {
++      attivo = false;
++      clearInterval(id);
++    };
++  }, []);
++
++  if (numeroObsolete < SOGLIA_NUMERO_OBSOLETE_PER_AVVISO_SITO) return null;
++
++  return (
++    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 font-cond text-[15px] border-b border-line">
++      <span className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wide flex-shrink-0 bg-amber-700/15 text-amber-800 dark:bg-amber-400/15 dark:text-amber-400">
++        {t("badgeLabel")}
++      </span>
++      <span className="text-ink-dim min-w-0">{t("messaggio")}</span>
++    </div>
++  );
++}
+diff --git a/components/TopHeader.tsx b/components/TopHeader.tsx
+index 0a5f57e..b7e3535 100644
+--- a/components/TopHeader.tsx
++++ b/components/TopHeader.tsx
+@@ -9,6 +9,7 @@ import { PROVINCE_LIST } from "@/lib/province";
+ import { ThemeToggle } from "@/components/ThemeToggle";
+ import { intlLocale } from "@/lib/intlLocale";
+ import { TITOLO_SEZIONE_CHIAVE, TITOLO_SEZIONE_FISSO } from "@/lib/seo";
++import { AvvisoDatiObsoleti } from "@/components/AvvisoDatiObsoleti";
+ 
+ // Titolo di sezione accanto a "FVG MONITOR" (09/10/2026, richiesto
+ // dall'utente: "FVG MONITOR - VIABILITÀ"). Il sito NON ha un albero di
+@@ -107,57 +108,67 @@ export function TopHeader({ paginaAttiva }: { paginaAttiva?: "regione" | string
+   }, [isHomepage, pathname, tTutto]);
+ 
+   return (
+-    <header className="safe-top sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur">
+-      <div className="max-w-[1180px] mx-auto px-5 py-3.5 flex items-center justify-between gap-3 flex-wrap">
+-        <div className="flex items-center gap-2.5 min-w-0">
+-          <MenuHamburger />
+-          <div className="flex items-baseline gap-x-2 gap-y-0.5 flex-wrap min-w-0">
+-            <Link href="/" className="font-cond font-bold text-[22px] tracking-[0.06em] uppercase flex items-baseline gap-2 flex-shrink-0">
+-              <span className="w-[7px] h-[7px] rounded-full bg-cool inline-block pulse-dot" />
+-              {t("siteName")}
+-            </Link>
+-            {/* Niente `truncate` (09/10/2026): su schermi molto stretti
+-                (~360px, verificato con Playwright) un titolo lungo come
+-                "Dentisti & Odontoiatri" troncato con ellissi diventava
+-                illeggibile ("– DEN…"). `flex-wrap` sul contenitore sopra
+-                lo fa invece scendere a capo sotto "FVG MONITOR" quando
+-                non c'è spazio, restando sempre leggibile per intero. */}
+-            {titoloSezione && (
+-              <span className="font-cond font-semibold text-sm tracking-[0.04em] uppercase text-ink-faint">
+-                – {titoloSezione}
+-              </span>
+-            )}
++    <>
++      <header className="safe-top sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur">
++        <div className="max-w-[1180px] mx-auto px-5 py-3.5 flex items-center justify-between gap-3 flex-wrap">
++          <div className="flex items-center gap-2.5 min-w-0">
++            <MenuHamburger />
++            <div className="flex items-baseline gap-x-2 gap-y-0.5 flex-wrap min-w-0">
++              <Link href="/" className="font-cond font-bold text-[22px] tracking-[0.06em] uppercase flex items-baseline gap-2 flex-shrink-0">
++                <span className="w-[7px] h-[7px] rounded-full bg-cool inline-block pulse-dot" />
++                {t("siteName")}
++              </Link>
++              {/* Niente `truncate` (09/10/2026): su schermi molto stretti
++                  (~360px, verificato con Playwright) un titolo lungo come
++                  "Dentisti & Odontoiatri" troncato con ellissi diventava
++                  illeggibile ("– DEN…"). `flex-wrap` sul contenitore sopra
++                  lo fa invece scendere a capo sotto "FVG MONITOR" quando
++                  non c'è spazio, restando sempre leggibile per intero. */}
++              {titoloSezione && (
++                <span className="font-cond font-semibold text-sm tracking-[0.04em] uppercase text-ink-faint">
++                  – {titoloSezione}
++                </span>
++              )}
++            </div>
+           </div>
+-        </div>
+ 
+-        {mostraSelettoreProvincia && (
+-          <nav aria-label={t("provinceNav")} className="flex gap-0.5 font-cond font-semibold text-sm flex-wrap">
+-            {voci.map((voce) => (
+-              <Link
+-                key={voce.key}
+-                href={voce.href}
+-                aria-current={voce.key === paginaAttiva ? "page" : undefined}
+-                className={`px-3 py-1.5 rounded border transition-colors ${
+-                  voce.key === paginaAttiva
+-                    ? "bg-cool border-cool text-on-accent"
+-                    : "border-line text-ink-dim hover:text-ink hover:border-ink-faint"
+-                }`}
+-              >
+-                {voce.label}
+-              </Link>
+-            ))}
+-          </nav>
+-        )}
++          {mostraSelettoreProvincia && (
++            <nav aria-label={t("provinceNav")} className="flex gap-0.5 font-cond font-semibold text-sm flex-wrap">
++              {voci.map((voce) => (
++                <Link
++                  key={voce.key}
++                  href={voce.href}
++                  aria-current={voce.key === paginaAttiva ? "page" : undefined}
++                  className={`px-3 py-1.5 rounded border transition-colors ${
++                    voce.key === paginaAttiva
++                      ? "bg-cool border-cool text-on-accent"
++                      : "border-line text-ink-dim hover:text-ink hover:border-ink-faint"
++                  }`}
++                >
++                  {voce.label}
++                </Link>
++              ))}
++            </nav>
++          )}
+ 
+-        <div className="flex items-center gap-3">
+-          <div className="font-mono text-right leading-relaxed">
+-            <div className="text-[13px] text-ink-dim">{ora}</div>
+-            <div className="text-xs text-ink-faint">{data}</div>
++          <div className="flex items-center gap-3">
++            <div className="font-mono text-right leading-relaxed">
++              <div className="text-[13px] text-ink-dim">{ora}</div>
++              <div className="text-xs text-ink-faint">{data}</div>
++            </div>
++            {mostraSelettoreLingua && <LanguageSwitcher />}
++            <ThemeToggle />
+           </div>
+-          {mostraSelettoreLingua && <LanguageSwitcher />}
+-          <ThemeToggle />
+         </div>
+-      </div>
+-    </header>
++      </header>
++      {/* Montato qui (non in ogni singolo page.tsx, 58 pagine) così compare
++          su tutto il sito: v. components/AvvisoDatiObsoleti.tsx e il
++          commento su SOGLIA_NUMERO_OBSOLETE_PER_AVVISO_SITO in
++          lib/freschezza.ts. Fuori dall'header stesso (niente `sticky`,
++          a differenza di AlertBannerLive che in homepage resta nel flusso
++          normale sotto l'header già sticky) — stessa scelta di
++          AlertBanner/AlertBannerLive. */}
++      <AvvisoDatiObsoleti />
++    </>
+   );
+ }
+diff --git a/lib/changelog.ts b/lib/changelog.ts
+index 4decfa6..db2931b 100644
+--- a/lib/changelog.ts
++++ b/lib/changelog.ts
+@@ -20,6 +20,13 @@ export type VoceChangelog = {
+ };
+ 
+ export const CHANGELOG: VoceChangelog[] = [
++  {
++    data: "02/01/2027",
++    titolo: "Avviso sul sito quando alcuni dati non sono aggiornati",
++    dettagli: [
++      "Quando diverse fonti dati risultano ferme da troppo tempo (es. un guasto esterno prolungato), compare ora un avviso in cima a ogni pagina del sito: alcune sezioni potrebbero mostrare dati non aggiornati, in attesa che la fonte torni disponibile. Non compare per singoli ritardi occasionali, solo quando il problema è diffuso.",
++    ],
++  },
+   {
+     data: "01/01/2027",
+     titolo: "Farmacie di turno: non mostra più solo turni notturni già chiusi",
+diff --git a/lib/freschezza.ts b/lib/freschezza.ts
+index 2606a5a..402dd35 100644
+--- a/lib/freschezza.ts
++++ b/lib/freschezza.ts
+@@ -119,6 +119,33 @@ export function sogliaOrePer(id: string): number {
+   return SOGLIE_ORE_PER_ID[id] ?? SOGLIA_ORE_DEFAULT;
+ }
+ 
++// Avviso pubblico di "dati non aggiornati" (02/01/2027, richiesto
++// dall'utente dopo un guasto reale del certificato TLS di
++// dati.friuliveneziagiulia.it che ha reso obsolete ~100 fonti su 117 in
++// un colpo solo: "vorrei che apparisse un messaggio sul sito quando
++// questo succede") — v. components/AvvisoDatiObsoleti.tsx, montato da
++// components/TopHeader.tsx così compare su tutte le pagine del sito,
++// non solo in homepage (a differenza di AlertBannerLive, che resta
++// solo lì).
++//
++// Soglia deliberatamente più alta della semplice "almeno una fonte
++// obsoleta" usata da /admin/dati e dall'email di avviso: anche in
++// condizioni normali, senza nessun guasto in corso, qualche fonte
++// risulta sempre ferma da più del previsto per motivi noti e già
++// documentati a parte (es. mare:lignano, maree-osservate:lignano,
++// fiume:trieste, economia:*, meteo:pazzi-* — dataset con cadenza di
++// aggiornamento propria, più lenta della soglia generica di 4 ore) —
++// verificato il 02/01/2027: circa 7-8 fonti risultavano già obsolete
++// anche PRIMA che iniziasse il guasto del certificato. Un banner
++// pubblico che scattasse già a "1 fonte obsoleta" comparirebbe quindi
++// quasi sempre, perdendo ogni valore segnaletico. Questa soglia separa
++// il rumore di fondo noto da un guasto diffuso vero (quello del
++// 02/01/2027 ne ha toccate ~100 in un colpo) — costante isolata qui,
++// non nel componente, per poterla ritoccare in un solo posto se in
++// futuro cambiasse il numero di fonti monitorate o il rumore di fondo
++// "normale".
++export const SOGLIA_NUMERO_OBSOLETE_PER_AVVISO_SITO = 15;
++
+ export function valutaFreschezza(righe: RigaSnapshot[], adesso: Date = new Date()): StatoFonte[] {
+   return righe
+     .map((r) => {
+diff --git a/messages/de.json b/messages/de.json
+index 02d5b4e..2ebb6b8 100644
+--- a/messages/de.json
++++ b/messages/de.json
+@@ -1184,6 +1184,10 @@
+     "ultimaVerificaLabel": "Überprüft am {data}",
+     "vediSuOsm": "Auf OpenStreetMap ansehen →"
+   },
++  "avvisoDati": {
++    "badgeLabel": "Datenhinweis",
++    "messaggio": "Einige Bereiche der Website zeigen möglicherweise veraltete Daten: eine regionale Datenquelle ist vorübergehend nicht erreichbar. Die Website aktualisiert sich automatisch, sobald sie wieder verfügbar ist."
++  },
+   "login": {
+     "titolo": "Zugang beschränkt",
+     "sottotitolo": "Benutzername und Passwort eingeben, um fortzufahren",
+diff --git a/messages/en.json b/messages/en.json
+index 082d20a..8138624 100644
+--- a/messages/en.json
++++ b/messages/en.json
+@@ -1184,6 +1184,10 @@
+     "ultimaVerificaLabel": "Checked on {data}",
+     "vediSuOsm": "View on OpenStreetMap →"
+   },
++  "avvisoDati": {
++    "badgeLabel": "Data notice",
++    "messaggio": "Some sections of the site may show out-of-date data: a regional data source is temporarily unreachable. The site updates itself automatically as soon as it's back."
++  },
+   "login": {
+     "titolo": "Restricted access",
+     "sottotitolo": "Enter your username and password to continue",
+diff --git a/messages/hr.json b/messages/hr.json
+index 8e25811..afd0f1b 100644
+--- a/messages/hr.json
++++ b/messages/hr.json
+@@ -1184,6 +1184,10 @@
+     "ultimaVerificaLabel": "Provjereno dana {data}",
+     "vediSuOsm": "Pogledaj na OpenStreetMapu →"
+   },
++  "avvisoDati": {
++    "badgeLabel": "Obavijest o podacima",
++    "messaggio": "Neki dijelovi stranice mogu prikazivati zastarjele podatke: regionalni izvor podataka trenutačno nije dostupan. Stranica se sama ažurira čim ponovno postane dostupan."
++  },
+   "login": {
+     "titolo": "Ograničen pristup",
+     "sottotitolo": "Za nastavak unesite korisničko ime i lozinku",
+diff --git a/messages/it.json b/messages/it.json
+index 3ec408c..177868d 100644
+--- a/messages/it.json
++++ b/messages/it.json
+@@ -1184,6 +1184,10 @@
+     "ultimaVerificaLabel": "Verificato il {data}",
+     "vediSuOsm": "Vedi su OpenStreetMap →"
+   },
++  "avvisoDati": {
++    "badgeLabel": "Avviso dati",
++    "messaggio": "Alcune sezioni del sito potrebbero mostrare dati non aggiornati: una fonte di dati regionale è temporaneamente irraggiungibile. Il sito si aggiorna da solo non appena torna disponibile."
++  },
+   "login": {
+     "titolo": "Accesso riservato",
+     "sottotitolo": "Inserisci utente e password per continuare",
+diff --git a/messages/sl.json b/messages/sl.json
+index 5e44a55..7e48d49 100644
+--- a/messages/sl.json
++++ b/messages/sl.json
+@@ -1184,6 +1184,10 @@
+     "ultimaVerificaLabel": "Preverjeno dne {data}",
+     "vediSuOsm": "Poglej na OpenStreetMap →"
+   },
++  "avvisoDati": {
++    "badgeLabel": "Obvestilo o podatkih",
++    "messaggio": "Nekateri deli spletnega mesta lahko prikazujejo zastarele podatke: regionalni vir podatkov je začasno nedosegljiv. Spletno mesto se samodejno posodobi, takoj ko bo spet na voljo."
++  },
+   "login": {
+     "titolo": "Omejen dostop",
+     "sottotitolo": "Za nadaljevanje vnesite uporabniško ime in geslo",

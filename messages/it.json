@@ -1184,6 +1184,10 @@
     "ultimaVerificaLabel": "Verificato il {data}",
     "vediSuOsm": "Vedi su OpenStreetMap →"
   },
+  "avvisoDati": {
+    "badgeLabel": "Avviso dati",
+    "messaggio": "Alcune sezioni del sito potrebbero mostrare dati non aggiornati: una fonte di dati regionale è temporaneamente irraggiungibile. Il sito si aggiorna da solo non appena torna disponibile."
+  },
   "login": {
     "titolo": "Accesso riservato",
     "sottotitolo": "Inserisci utente e password per continuare",

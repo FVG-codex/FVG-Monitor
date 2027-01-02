@@ -5788,6 +5788,51 @@ turno di stanotte) non è toccata e continua a contare normalmente.
 con tre casi (solo coda di ieri → esclusa; turno diurno vero → incluso;
 turno di stanotte → incluso) tutti corretti.
 
+## Avviso pubblico "dati non aggiornati" sul sito (02/01/2027)
+
+**Contesto**: guasto reale e prolungato del certificato TLS di
+`dati.friuliveneziagiulia.it` (02/01/2027), che ha reso obsolete ~100
+fonti su 117 in un colpo solo — già rilevato dal controllo giornaliero
+esistente (`app/api/cron/controllo-obsolescenza`, 29/11/2026) via email,
+ma invisibile a chi visita il sito stesso: nessuna delle pagine pubbliche
+segnalava che i dati mostrati potevano essere vecchi di ore.
+**Richiesto dall'utente**: "vorrei che apparisse un messaggio sul sito
+quando questo succede".
+
+**Implementazione**: nuovo componente `components/AvvisoDatiObsoleti.tsx`,
+montato da `components/TopHeader.tsx` (quindi visibile su tutte le pagine
+del sito, non solo in homepage come `AlertBannerLive`). Riusa la stessa
+query pubblica e la stessa logica di valutazione già usate da
+`/admin/dati` (`lib/freschezza.ts`: `valutaFreschezza()` +
+`applicaEccezioneSciRisultati()` per non farsi ingannare dalla bassa
+stagione sciistica) — nessuna nuova tabella o route.
+
+**Soglia, non "almeno 1 fonte obsoleta"**: anche in condizioni normali
+qualche fonte con cadenza propria (`mare:lignano`, `fiume:trieste`,
+`economia:*`, `meteo:pazzi-*`) risulta già oltre la soglia generica di 4
+ore — verificato il 02/01/2027, circa 7-8 fonti anche a guasto non
+ancora iniziato. Un banner che scattasse già a quel livello comparirebbe
+quasi sempre, perdendo significato. Il banner compare solo quando il
+numero di fonti obsolete supera `SOGLIA_NUMERO_OBSOLETE_PER_AVVISO_SITO`
+(15, costante isolata in `lib/freschezza.ts` per poterla ritoccare in un
+solo posto) — soglia scelta ben sopra il rumore di fondo noto e ben
+sotto la scala di un guasto diffuso vero (quello del 02/01/2027 ne ha
+toccate ~100).
+
+**Messaggio generico, nessun dettaglio tecnico**: il banner non elenca
+quali fonti sono ferme (quell'elenco resta riservato a `/admin/dati` e
+all'email di avviso) — dice solo che alcune sezioni potrebbero mostrare
+dati non aggiornati e che il sito si aggiorna da solo appena la fonte
+torna raggiungibile. Tradotto in tutte e 5 le lingue (namespace
+`avvisoDati` in `messages/*.json`).
+
+**Verifica**: `npx tsc --noEmit` e `next build` puliti. Test Playwright
+con richieste alla tabella `snapshots` intercettate e sostituite con
+dati finti, quattro scenari: rumore di fondo noto (7 fonti obsolete) →
+banner assente; guasto diffuso (20) → banner visibile; esattamente alla
+soglia (15) → visibile; appena sotto (14) → assente. Tutti corretti,
+inclusi i due casi limite esatti sulla soglia.
+
 ## Homepage — rimosso il pannello Voli, aggiunti Farmacie aperte domenica e Guardie mediche (20/12/2026)
 
 Richiesto dall'utente: rimuovere dalla homepage il pannello "Trieste

@@ -1184,6 +1184,10 @@
     "ultimaVerificaLabel": "Preverjeno dne {data}",
     "vediSuOsm": "Poglej na OpenStreetMap →"
   },
+  "avvisoDati": {
+    "badgeLabel": "Obvestilo o podatkih",
+    "messaggio": "Nekateri deli spletnega mesta lahko prikazujejo zastarele podatke: regionalni vir podatkov je začasno nedosegljiv. Spletno mesto se samodejno posodobi, takoj ko bo spet na voljo."
+  },
   "login": {
     "titolo": "Omejen dostop",
     "sottotitolo": "Za nadaljevanje vnesite uporabniško ime in geslo",

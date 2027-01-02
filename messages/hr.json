@@ -1184,6 +1184,10 @@
     "ultimaVerificaLabel": "Provjereno dana {data}",
     "vediSuOsm": "Pogledaj na OpenStreetMapu →"
   },
+  "avvisoDati": {
+    "badgeLabel": "Obavijest o podacima",
+    "messaggio": "Neki dijelovi stranice mogu prikazivati zastarjele podatke: regionalni izvor podataka trenutačno nije dostupan. Stranica se sama ažurira čim ponovno postane dostupan."
+  },
   "login": {
     "titolo": "Ograničen pristup",
     "sottotitolo": "Za nastavak unesite korisničko ime i lozinku",

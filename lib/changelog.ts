@@ -21,6 +21,13 @@ export type VoceChangelog = {
 
 export const CHANGELOG: VoceChangelog[] = [
   {
+    data: "02/01/2027",
+    titolo: "Avviso sul sito quando alcuni dati non sono aggiornati",
+    dettagli: [
+      "Quando diverse fonti dati risultano ferme da troppo tempo (es. un guasto esterno prolungato), compare ora un avviso in cima a ogni pagina del sito: alcune sezioni potrebbero mostrare dati non aggiornati, in attesa che la fonte torni disponibile. Non compare per singoli ritardi occasionali, solo quando il problema è diffuso.",
+    ],
+  },
+  {
     data: "01/01/2027",
     titolo: "Farmacie di turno: non mostra più solo turni notturni già chiusi",
     dettagli: [

@@ -1,0 +1,690 @@
+diff --git a/README.md b/README.md
+index 7fc2786..ca7a660 100644
+--- a/README.md
++++ b/README.md
+@@ -6324,6 +6324,72 @@ di sola build, non raggiungibile da una richiesta reale, risolvibile
+ solo passando a Next 16, prematuro per ora). Da ricontrollare
+ periodicamente con `npm audit`.
+ 
++## Economia — Occupazione e Prezzi al consumo, due nuovi indicatori (31/12/2026)
++
++Seguito diretto della ricognizione fatta durante il controllo di
++sicurezza dello stesso giorno (vedi sezione sopra): l'utente ha chiesto
++quali altri dati economici si potessero aggiungere alla sezione
++Economia (finora un solo indicatore, la disoccupazione trimestrale).
++Ricognizione fatta sulle API SDMX di ISTAT (stessa fonte già in uso),
++verificando con query reali — non solo i nomi dei dataflow — prima di
++scrivere codice, stesso metodo già usato per la disoccupazione.
++
++**Tasso di occupazione** — dataflow ISTAT `IT1,150_915,1.0` ("Tasso di
++occupazione", DSD `DCCV_TAXOCCU1`), la "sorella" diretta del dataflow
++già usato per la disoccupazione (`151_914`, DSD `DCCV_TAXDISOCCU1`).
++Stessa area (ITD4 = Friuli Venezia Giulia), stessa cadenza trimestrale,
++stesso formato di risposta — codice quasi identico a
++`ingestEconomiaDisoccupazione()`. Unica differenza di rilievo: l'età di
++riferimento è 15-64 (non 15-74 come la disoccupazione), la fascia
++standard per questo indicatore — verificato nel codelist
++`CL_TIPO_DATO_FOL` dove `EMP_R` (tasso di occupazione headline) è
++distinto da `EMP_R_Y25-64`. Query verificata con dati reali prima di
++scrivere il codice: FVG al 69-71% circa nei trimestri 2024-2026.
++
++**Prezzi al consumo (inflazione)** — dataflow ISTAT
++`IT1,167_745_DF_DCSP_NIC1B2025_1,1.0` (NIC, base 2025=100, DSD
++`DCSP_NIC1B2025`). Primo indicatore **mensile** di questa sezione (gli
++altri due sono trimestrali). Mostriamo la variazione percentuale
++tendenziale annua (stesso mese dell'anno precedente — il numero che la
++stampa chiama "inflazione"), non l'indice puro, perché più leggibile;
++l'indice (2025=100) viene comunque salvato nello snapshot per un uso
++futuro. **Attenzione per chi riprende**: il codice territoriale del FVG
++in questo dataflow resta `ITD4` (verificato nel codelist `CL_ITTER107`
++usato da questo DSD) — alcuni esempi pubblici di questo stesso dataflow
++per altre regioni mostrano codici come `ITC4` (Lombardia) che possono
++far pensare, per analogia, a un ipotetico `ITH4` per il FVG: **non è
++così**, verificato con una query reale che `ITH4` non restituisce nulla
++di utile mentre `ITD4` sì (stesso codice già in uso per
++disoccupazione/occupazione). La serie NIC base 2025 parte da gennaio
++2026: non esiste storico precedente, a differenza degli altri due
++indicatori che conservano ~3 anni. Dati reali verificati prima di
++scrivere il codice: inflazione FVG da +0,8% (gennaio 2026) a +5,1%
++(novembre 2026).
++
++Entrambi aggiunti come nuovi pannelli nella stessa griglia della pagina
++Economia (`components/EconomiaOccupazionePanel.tsx`,
++`components/EconomiaPrezziPanel.tsx`, mirror diretto di
++`EconomiaDisoccupazionePanel.tsx`), nuovi snapshot Supabase separati
++(`economia:occupazione-fvg`, `economia:prezzi-fvg`) per non tornare a
++rileggere/riformattare quello della disoccupazione, nuove chiavi di
++traduzione in tutte e 5 le lingue del sito.
++
++Una nota sul colore della freccia di variazione: nel pannello
++Occupazione è invertito rispetto alla Disoccupazione (qui salire è una
++buona notizia, quindi ▲ verde/▼ rosso, il contrario di lì); nel
++pannello Prezzi la freccia resta neutra (nessun verde/rosso) perché
++un'inflazione che accelera o rallenta non è un giudizio di "bene/male"
++netto come un tasso di disoccupazione che sale o scende.
++
++**Non verificato, segnalato come possibile sviluppo futuro** (emerso
++dalla stessa ricognizione, non richiesto in questa consegna): PIL
++regionale (ISTAT "Conti economici territoriali", solo annuale e con 1-2
++anni di ritardo) e commercio estero regionale (dataflow
++`IT1,DF_DCSE_CPA_ATECO2007_COE_A_Q_CONJ_REG,1.0`, trimestrale,
++export/import per settore e paese di destinazione — trovato ma non
++ancora verificato con una query reale per il codice FVG in questo
++specifico dataflow).
++
+ ## Idee future (annotate, non richieste esplicitamente per l'implementazione)
+ 
+ - **Strutture ricettive — implementate il 26/08/2026** (vedi sezioni dedicate sopra): hub + 8 pagine, arricchimento contatti da OpenStreetMap lo stesso giorno, poi scraping incrementale turismofvg.it per gli Agriturismi (sempre 26/08/2026, vedi "Agriturismi — scraping incrementale turismofvg.it" sopra per i dettagli — DevTools fornito dall'utente, stesso metodo già servito per Tennis/Sci/Autobus). **Prossimo passo su questo modulo**: estendere lo scraping turismofvg.it alle altre 7 categorie (B&B, Affittacamere, Campeggi, Alberghi Diffusi, Sociali, Marina, Rifugi) — richiede prima di verificare che URL/etichette HTML siano gli stessi osservati per Agriturismi (non garantito), idealmente con un altro campione reale fornito dall'utente per categoria prima di aggiungerla a `TURISMOFVG_CATEGORIE`.
+diff --git a/components/EconomiaOccupazionePanel.tsx b/components/EconomiaOccupazionePanel.tsx
+new file mode 100644
+index 0000000..f0740c7
+--- /dev/null
++++ b/components/EconomiaOccupazionePanel.tsx
+@@ -0,0 +1,117 @@
++"use client";
++
++import { useEffect, useState } from "react";
++import { useLocale, useTranslations } from "next-intl";
++import { supabase } from "@/lib/supabase";
++import { intlLocale } from "@/lib/intlLocale";
++
++type Trimestre = { periodo: string; valore: number };
++type EconomiaOccupazioneData = { trimestri: Trimestre[]; fonte: string; aggiornato_al: string };
++
++function formattaPercentuale(v: number, locale: string): string {
++  return v.toLocaleString(intlLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
++}
++
++// Pannello "Occupazione FVG" (31/12/2026) — stesso schema del pannello
++// Disoccupazione (vedi EconomiaDisoccupazionePanel.tsx), dato ISTAT
++// trimestrale "sorella" (dataflow SDMX 150_915, area ITD4), vedi
++// ingestEconomiaOccupazione() in scripts/ingest-light.mjs per la query
++// e la verifica fatta contro un campione reale della risposta.
++//
++// Unica differenza di rilievo rispetto al pannello Disoccupazione: qui
++// un valore che SALE è una buona notizia (più occupazione), quindi i
++// colori della freccia di variazione sono invertiti rispetto a quel
++// pannello (▲ verde, ▼ rosso — lì è il contrario).
++export function EconomiaOccupazionePanel() {
++  const [dati, setDati] = useState<EconomiaOccupazioneData | null>(null);
++  const [stato, setStato] = useState<"loading" | "ready" | "error">("loading");
++  const t = useTranslations("economia");
++  const tChrome = useTranslations("chrome");
++  const locale = useLocale();
++
++  function etichettaTrimestre(periodo: string): string {
++    const [anno, trim] = periodo.split("-Q");
++    return t("etichettaTrimestre", { trim, anno });
++  }
++
++  useEffect(() => {
++    let attivo = true;
++    async function carica() {
++      const { data, error } = await supabase
++        .from("snapshots")
++        .select("data")
++        .eq("id", "economia:occupazione-fvg")
++        .single();
++      if (!attivo) return;
++      if (error || !data) {
++        setStato("error");
++        return;
++      }
++      setDati(data.data as EconomiaOccupazioneData);
++      setStato("ready");
++    }
++    carica();
++    const id = setInterval(carica, 15 * 60 * 1000);
++    return () => {
++      attivo = false;
++      clearInterval(id);
++    };
++  }, []);
++
++  if (stato === "loading") {
++    return <p className="text-ink-faint text-sm font-mono">{tChrome("caricamento")}</p>;
++  }
++  if (stato === "error" || !dati || dati.trimestri.length === 0) {
++    return <p className="text-ink-faint text-sm font-mono">{tChrome("datiNonDisponibili")}</p>;
++  }
++
++  const trimestri = dati.trimestri;
++  const ultimo = trimestri[trimestri.length - 1];
++  const precedente = trimestri.length > 1 ? trimestri[trimestri.length - 2] : null;
++  const delta = precedente ? ultimo.valore - precedente.valore : null;
++
++  const storico = trimestri.slice(-8).reverse();
++  const massimo = Math.max(...storico.map((trim) => trim.valore));
++
++  return (
++    <div>
++      <div className="flex items-baseline gap-3 mb-1">
++        <span className="font-cond font-bold text-4xl">{formattaPercentuale(ultimo.valore, locale)}</span>
++        {delta !== null && (
++          <span
++            className={`font-mono text-xs ${
++              delta > 0 ? "text-allerta-verde-ink" : delta < 0 ? "text-allerta-rossa-ink" : "text-ink-faint"
++            }`}
++          >
++            {delta > 0 ? "▲" : delta < 0 ? "▼" : "="}{" "}
++            {Math.abs(delta).toLocaleString(intlLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}{" "}
++            {t("puntiTrimestrePrecedente")}
++          </span>
++        )}
++      </div>
++      <p className="text-ink-faint text-xs font-mono mb-4">
++        {t("tassoOccupazioneSottotitolo", { trimestre: etichettaTrimestre(ultimo.periodo) })}
++      </p>
++
++      <p className="font-cond font-semibold text-[11px] tracking-[0.09em] uppercase text-ink-dim mb-2">
++        {t("ultimiTrimestri")}
++      </p>
++      <div>
++        {storico.map((trim, i) => (
++          <div key={trim.periodo} className={`flex items-center gap-2 py-1.5 ${i > 0 ? "border-t border-line" : ""}`}>
++            <span className="font-mono text-[11px] text-ink-faint w-24 flex-shrink-0">
++              {etichettaTrimestre(trim.periodo)}
++            </span>
++            <div className="flex-1 bg-panel-alt rounded-sm h-2 overflow-hidden">
++              <div
++                className="h-full bg-cool"
++                style={{ width: `${massimo > 0 ? (trim.valore / massimo) * 100 : 0}%` }}
++              />
++            </div>
++            <span className="font-mono text-xs w-12 text-right flex-shrink-0">{formattaPercentuale(trim.valore, locale)}</span>
++          </div>
++        ))}
++      </div>
++    </div>
++  );
++}
+diff --git a/components/EconomiaPage.tsx b/components/EconomiaPage.tsx
+index c0c2d8a..c4d9dd9 100644
+--- a/components/EconomiaPage.tsx
++++ b/components/EconomiaPage.tsx
+@@ -3,6 +3,8 @@ import { TopHeader } from "@/components/TopHeader";
+ import { Footer } from "@/components/Footer";
+ import { Panel } from "@/components/Panel";
+ import { EconomiaDisoccupazionePanel } from "@/components/EconomiaDisoccupazionePanel";
++import { EconomiaOccupazionePanel } from "@/components/EconomiaOccupazionePanel";
++import { EconomiaPrezziPanel } from "@/components/EconomiaPrezziPanel";
+ 
+ // Sezione "Economia" — prima consegna 10/09/2026. Nasce da una
+ // ricognizione richiesta dall'utente sulla categoria "Economia e
+@@ -12,12 +14,13 @@ import { EconomiaDisoccupazionePanel } from "@/components/EconomiaDisoccupazione
+ // e verificato con dati reali (vedi commento su ingestEconomiaDisoccupazione()
+ // in scripts/ingest-light.mjs).
+ //
+-// Un solo indicatore per ora (disoccupazione trimestrale FVG) — a
+-// differenza delle altre sezioni indipendenti del sito (Aviazione, Piste
+-// ciclabili...), qui i dati cambiano solo 4 volte l'anno: pagina
+-// volutamente minimale, pensata per crescere con altri indicatori
+-// (es. prezzi al consumo, PIL) quando/se verranno verificati allo stesso
+-// modo.
++// 31/12/2026 — aggiunti Occupazione (trimestrale, stessa famiglia API
++// della disoccupazione) e Prezzi al consumo/inflazione (mensile, prima
++// fonte non trimestrale di questa sezione): vedi ingestEconomiaOccupazione()
++// e ingestEconomiaPrezzi() in scripts/ingest-light.mjs. Restano candidati
++// futuri non ancora verificati: PIL regionale (solo annuale, con 1-2
++// anni di ritardo — ISTAT "Conti economici territoriali") e commercio
++// estero regionale (trimestrale, export/import per settore e paese).
+ export async function EconomiaPage() {
+   const t = await getTranslations("economia");
+   const tNav = await getTranslations("nav");
+@@ -34,6 +37,12 @@ export async function EconomiaPage() {
+           <Panel title={t("disoccupazione")} linkLabel={t("istatLink")} linkHref="https://esploradati.istat.it/">
+             <EconomiaDisoccupazionePanel />
+           </Panel>
++          <Panel title={t("occupazione")} linkLabel={t("istatLink")} linkHref="https://esploradati.istat.it/">
++            <EconomiaOccupazionePanel />
++          </Panel>
++          <Panel title={t("prezzi")} linkLabel={t("istatLink")} linkHref="https://esploradati.istat.it/">
++            <EconomiaPrezziPanel />
++          </Panel>
+         </div>
+       </main>
+ 
+diff --git a/components/EconomiaPrezziPanel.tsx b/components/EconomiaPrezziPanel.tsx
+new file mode 100644
+index 0000000..b51e940
+--- /dev/null
++++ b/components/EconomiaPrezziPanel.tsx
+@@ -0,0 +1,131 @@
++"use client";
++
++import { useEffect, useState } from "react";
++import { useLocale, useTranslations } from "next-intl";
++import { supabase } from "@/lib/supabase";
++import { intlLocale } from "@/lib/intlLocale";
++
++type Mese = { periodo: string; indice: number | null; variazioneAnnua: number | null };
++type EconomiaPrezziData = { mesi: Mese[]; fonte: string; aggiornato_al: string };
++
++function formattaVariazione(v: number, locale: string): string {
++  return v.toLocaleString(intlLocale(locale), {
++    minimumFractionDigits: 1,
++    maximumFractionDigits: 1,
++    signDisplay: "exceptZero",
++  }) + "%";
++}
++
++function etichettaMese(periodo: string, locale: string): string {
++  const [anno, mese] = periodo.split("-").map(Number);
++  return new Date(Date.UTC(anno, mese - 1, 1)).toLocaleDateString(intlLocale(locale), {
++    month: "short",
++    year: "numeric",
++    timeZone: "UTC",
++  });
++}
++
++// Pannello "Prezzi al consumo FVG" (31/12/2026) — terzo indicatore della
++// sezione Economia, l'unico mensile (gli altri due, Disoccupazione e
++// Occupazione, sono trimestrali): dataflow ISTAT SDMX
++// 167_745_DF_DCSP_NIC1B2025_1 (NIC, base 2025=100), area ITD4. Vedi
++// ingestEconomiaPrezzi() in scripts/ingest-light.mjs per la query e la
++// verifica fatta contro un campione reale della risposta.
++//
++// Mostriamo la variazione tendenziale annua (stesso mese dell'anno
++// precedente) come valore principale — è il numero che la stampa
++// chiama "inflazione", più leggibile di un indice puro (2025=100) per
++// chi non segue questi dati abitualmente. A differenza di
++// disoccupazione/occupazione, qui la freccia di variazione (mese su
++// mese) resta neutra (nessun verde/rosso): un'inflazione che accelera
++// o rallenta non è un "bene"/"male" netto come un tasso di
++// disoccupazione che sale o scende, quindi non diamo un giudizio di
++// colore.
++export function EconomiaPrezziPanel() {
++  const [dati, setDati] = useState<EconomiaPrezziData | null>(null);
++  const [stato, setStato] = useState<"loading" | "ready" | "error">("loading");
++  const t = useTranslations("economia");
++  const tChrome = useTranslations("chrome");
++  const locale = useLocale();
++
++  useEffect(() => {
++    let attivo = true;
++    async function carica() {
++      const { data, error } = await supabase
++        .from("snapshots")
++        .select("data")
++        .eq("id", "economia:prezzi-fvg")
++        .single();
++      if (!attivo) return;
++      if (error || !data) {
++        setStato("error");
++        return;
++      }
++      setDati(data.data as EconomiaPrezziData);
++      setStato("ready");
++    }
++    carica();
++    const id = setInterval(carica, 15 * 60 * 1000);
++    return () => {
++      attivo = false;
++      clearInterval(id);
++    };
++  }, []);
++
++  if (stato === "loading") {
++    return <p className="text-ink-faint text-sm font-mono">{tChrome("caricamento")}</p>;
++  }
++  const mesiConVariazione = dati?.mesi.filter((m) => m.variazioneAnnua !== null) ?? [];
++  if (stato === "error" || !dati || mesiConVariazione.length === 0) {
++    return <p className="text-ink-faint text-sm font-mono">{tChrome("datiNonDisponibili")}</p>;
++  }
++
++  const ultimo = mesiConVariazione[mesiConVariazione.length - 1];
++  const precedente = mesiConVariazione.length > 1 ? mesiConVariazione[mesiConVariazione.length - 2] : null;
++  const delta = precedente && ultimo.variazioneAnnua !== null && precedente.variazioneAnnua !== null
++    ? ultimo.variazioneAnnua - precedente.variazioneAnnua
++    : null;
++
++  const storico = mesiConVariazione.slice(-8).reverse();
++  const massimo = Math.max(...storico.map((m) => Math.abs(m.variazioneAnnua ?? 0)), 0.1);
++
++  return (
++    <div>
++      <div className="flex items-baseline gap-3 mb-1">
++        <span className="font-cond font-bold text-4xl">{formattaVariazione(ultimo.variazioneAnnua as number, locale)}</span>
++        {delta !== null && (
++          <span className="font-mono text-xs text-ink-faint">
++            {delta > 0 ? "▲" : delta < 0 ? "▼" : "="}{" "}
++            {Math.abs(delta).toLocaleString(intlLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}{" "}
++            {t("puntiMesePrecedente")}
++          </span>
++        )}
++      </div>
++      <p className="text-ink-faint text-xs font-mono mb-4">
++        {t("prezziSottotitolo", { mese: etichettaMese(ultimo.periodo, locale) })}
++      </p>
++
++      <p className="font-cond font-semibold text-[11px] tracking-[0.09em] uppercase text-ink-dim mb-2">
++        {t("ultimiMesi")}
++      </p>
++      <div>
++        {storico.map((m, i) => (
++          <div key={m.periodo} className={`flex items-center gap-2 py-1.5 ${i > 0 ? "border-t border-line" : ""}`}>
++            <span className="font-mono text-[11px] text-ink-faint w-24 flex-shrink-0">
++              {etichettaMese(m.periodo, locale)}
++            </span>
++            <div className="flex-1 bg-panel-alt rounded-sm h-2 overflow-hidden">
++              <div
++                className="h-full bg-cool"
++                style={{ width: `${massimo > 0 ? (Math.abs(m.variazioneAnnua ?? 0) / massimo) * 100 : 0}%` }}
++              />
++            </div>
++            <span className="font-mono text-xs w-12 text-right flex-shrink-0">
++              {m.variazioneAnnua !== null ? formattaVariazione(m.variazioneAnnua, locale) : "—"}
++            </span>
++          </div>
++        ))}
++      </div>
++    </div>
++  );
++}
+diff --git a/lib/changelog.ts b/lib/changelog.ts
+index 7152ec1..2a5613e 100644
+--- a/lib/changelog.ts
++++ b/lib/changelog.ts
+@@ -20,6 +20,13 @@ export type VoceChangelog = {
+ };
+ 
+ export const CHANGELOG: VoceChangelog[] = [
++  {
++    data: "31/12/2026",
++    titolo: "Economia: due nuovi indicatori — Occupazione e Prezzi al consumo",
++    dettagli: [
++      "La sezione Economia aveva un solo indicatore (disoccupazione trimestrale). Aggiunti il tasso di occupazione (stessa fonte ISTAT, trimestrale) e i prezzi al consumo/inflazione (ISTAT, mensile — il primo dato di questa sezione ad aggiornarsi più spesso di 4 volte l'anno).",
++    ],
++  },
+   {
+     data: "31/12/2026",
+     titolo: "Aggiornamento di sicurezza: Next.js 14 → 15",
+diff --git a/messages/de.json b/messages/de.json
+index b13eb4e..5651881 100644
+--- a/messages/de.json
++++ b/messages/de.json
+@@ -66,13 +66,19 @@
+     "autobus": "Busse"
+   },
+   "economia": {
+-    "descrizione": "Wirtschaftsindikatoren für Friuli Venezia Giulia — Quelle: ISTAT (Istituto Nazionale di Statistica), vierteljährliche Daten",
++    "descrizione": "Wirtschaftsindikatoren für Friuli Venezia Giulia — Quelle: ISTAT (Istituto Nazionale di Statistica), vierteljährliche und monatliche Daten",
+     "disoccupazione": "Arbeitslosigkeit",
++    "occupazione": "Beschäftigung",
+     "istatLink": "ISTAT — Daten erkunden →",
+     "etichettaTrimestre": "Q{trim} {anno}",
+     "tassoDisoccupazioneSottotitolo": "Arbeitslosenquote, {trimestre} — Friuli Venezia Giulia, 15-74 Jahre",
++    "tassoOccupazioneSottotitolo": "Beschäftigungsquote, {trimestre} — Friuli Venezia Giulia, 15-64 Jahre",
+     "ultimiTrimestri": "Letzte Quartale",
+-    "puntiTrimestrePrecedente": "Punkte ggü. Vorquartal"
++    "puntiTrimestrePrecedente": "Punkte ggü. Vorquartal",
++    "prezzi": "Verbraucherpreise",
++    "prezziSottotitolo": "Inflation (Veränderung gegenüber Vorjahr), {mese} — Friuli Venezia Giulia",
++    "ultimiMesi": "Letzte Monate",
++    "puntiMesePrecedente": "Punkte ggü. Vormonat"
+   },
+   "changelogPage": {
+     "titolo": "Änderungsprotokoll",
+diff --git a/messages/en.json b/messages/en.json
+index 91cdb79..440d9e5 100644
+--- a/messages/en.json
++++ b/messages/en.json
+@@ -66,13 +66,19 @@
+     "autobus": "Buses"
+   },
+   "economia": {
+-    "descrizione": "Economic indicators for Friuli Venezia Giulia — source: ISTAT (Istituto Nazionale di Statistica), quarterly data",
++    "descrizione": "Economic indicators for Friuli Venezia Giulia — source: ISTAT (Istituto Nazionale di Statistica), quarterly and monthly data",
+     "disoccupazione": "Unemployment",
++    "occupazione": "Employment",
+     "istatLink": "ISTAT — Explore data →",
+     "etichettaTrimestre": "Q{trim} {anno}",
+     "tassoDisoccupazioneSottotitolo": "Unemployment rate, {trimestre} — Friuli Venezia Giulia, ages 15-74",
++    "tassoOccupazioneSottotitolo": "Employment rate, {trimestre} — Friuli Venezia Giulia, ages 15-64",
+     "ultimiTrimestri": "Latest quarters",
+-    "puntiTrimestrePrecedente": "points vs. previous quarter"
++    "puntiTrimestrePrecedente": "points vs. previous quarter",
++    "prezzi": "Consumer prices",
++    "prezziSottotitolo": "Inflation (year-on-year change), {mese} — Friuli Venezia Giulia",
++    "ultimiMesi": "Latest months",
++    "puntiMesePrecedente": "points vs. previous month"
+   },
+   "changelogPage": {
+     "titolo": "Changelog",
+diff --git a/messages/hr.json b/messages/hr.json
+index b9a17b9..c869f7d 100644
+--- a/messages/hr.json
++++ b/messages/hr.json
+@@ -66,13 +66,19 @@
+     "autobus": "Autobusi"
+   },
+   "economia": {
+-    "descrizione": "Gospodarski pokazatelji Friuli Venezia Giulia — izvor: ISTAT (Istituto Nazionale di Statistica), tromjesečni podaci",
++    "descrizione": "Gospodarski pokazatelji Friuli Venezia Giulia — izvor: ISTAT (Istituto Nazionale di Statistica), tromjesečni i mjesečni podaci",
+     "disoccupazione": "Nezaposlenost",
++    "occupazione": "Zaposlenost",
+     "istatLink": "ISTAT — Istraživač podataka →",
+     "etichettaTrimestre": "{trim}° obrub. {anno}",
+     "tassoDisoccupazioneSottotitolo": "Stopa nezaposlenosti, {trimestre} — Friuli Venezia Giulia, 15-74 godine",
++    "tassoOccupazioneSottotitolo": "Stopa zaposlenosti, {trimestre} — Friuli Venezia Giulia, 15-64 godine",
+     "ultimiTrimestri": "Najnovije četvrtine",
+-    "puntiTrimestrePrecedente": "bodovi u odnosu na prethodni kvartal."
++    "puntiTrimestrePrecedente": "bodovi u odnosu na prethodni kvartal.",
++    "prezzi": "Potrošačke cijene",
++    "prezziSottotitolo": "Inflacija (godišnja promjena), {mese} — Friuli Venezia Giulia",
++    "ultimiMesi": "Posljednji mjeseci",
++    "puntiMesePrecedente": "bodova u odnosu na prethodni mjesec"
+   },
+   "changelogPage": {
+     "titolo": "Dnevnik promjena",
+diff --git a/messages/it.json b/messages/it.json
+index fbb72cf..61b2f29 100644
+--- a/messages/it.json
++++ b/messages/it.json
+@@ -66,13 +66,19 @@
+     "autobus": "Autobus"
+   },
+   "economia": {
+-    "descrizione": "Indicatori economici del Friuli Venezia Giulia — fonte: ISTAT (Istituto Nazionale di Statistica), dati trimestrali",
++    "descrizione": "Indicatori economici del Friuli Venezia Giulia — fonte: ISTAT (Istituto Nazionale di Statistica), dati trimestrali e mensili",
+     "disoccupazione": "Disoccupazione",
++    "occupazione": "Occupazione",
+     "istatLink": "ISTAT — Esplora dati →",
+     "etichettaTrimestre": "{trim}° trim. {anno}",
+     "tassoDisoccupazioneSottotitolo": "Tasso di disoccupazione, {trimestre} — Friuli Venezia Giulia, 15-74 anni",
++    "tassoOccupazioneSottotitolo": "Tasso di occupazione, {trimestre} — Friuli Venezia Giulia, 15-64 anni",
+     "ultimiTrimestri": "Ultimi trimestri",
+-    "puntiTrimestrePrecedente": "punti sul trimestre prec."
++    "puntiTrimestrePrecedente": "punti sul trimestre prec.",
++    "prezzi": "Prezzi al consumo",
++    "prezziSottotitolo": "Inflazione (variazione tendenziale annua), {mese} — Friuli Venezia Giulia",
++    "ultimiMesi": "Ultimi mesi",
++    "puntiMesePrecedente": "punti sul mese prec."
+   },
+   "changelogPage": {
+     "titolo": "Registro modifiche",
+diff --git a/messages/sl.json b/messages/sl.json
+index be1a4f9..666070e 100644
+--- a/messages/sl.json
++++ b/messages/sl.json
+@@ -66,13 +66,19 @@
+     "autobus": "Avtobusi"
+   },
+   "economia": {
+-    "descrizione": "Gospodarski kazalniki za Friuli Venezia Giulia — vir: ISTAT (Istituto Nazionale di Statistica), četrtletni podatki",
++    "descrizione": "Gospodarski kazalniki za Friuli Venezia Giulia — vir: ISTAT (Istituto Nazionale di Statistica), četrtletni in mesečni podatki",
+     "disoccupazione": "Brezposelnost",
++    "occupazione": "Zaposlenost",
+     "istatLink": "ISTAT — Raziščite podatke →",
+     "etichettaTrimestre": "Q{trim} {anno}",
+     "tassoDisoccupazioneSottotitolo": "Stopnja brezposelnosti, {trimestre} — Friuli Venezia Giulia, starost 15-74 let",
++    "tassoOccupazioneSottotitolo": "Stopnja zaposlenosti, {trimestre} — Friuli Venezia Giulia, starost 15-64 let",
+     "ultimiTrimestri": "Zadnja četrtletja",
+-    "puntiTrimestrePrecedente": "točk glede na prejšnje četrtletje"
++    "puntiTrimestrePrecedente": "točk glede na prejšnje četrtletje",
++    "prezzi": "Cene življenjskih potrebščin",
++    "prezziSottotitolo": "Inflacija (medletna sprememba), {mese} — Friuli Venezia Giulia",
++    "ultimiMesi": "Zadnji meseci",
++    "puntiMesePrecedente": "točk glede na prejšnji mesec"
+   },
+   "changelogPage": {
+     "titolo": "Dnevnik sprememb",
+diff --git a/scripts/ingest-light.mjs b/scripts/ingest-light.mjs
+index 56b0257..e43e1b5 100644
+--- a/scripts/ingest-light.mjs
++++ b/scripts/ingest-light.mjs
+@@ -12744,6 +12744,145 @@ async function ingestEconomiaDisoccupazione() {
+   console.log(`Disoccupazione FVG aggiornata: ${trimestri.length} trimestri, ultimo ${trimestri[trimestri.length - 1].periodo}`);
+ }
+ 
++// ---------------------------------------------------------------------
++// ECONOMIA — tasso di occupazione trimestrale FVG (31/12/2026). Stessa
++// famiglia di API della disoccupazione qui sopra (stesso portale SDMX
++// ISTAT, stessa area ITD4), dataflow "sorella": IT1:150_915 "Tasso di
++// occupazione" (DSD DCCV_TAXOCCU1, dimensioni verificate via
++// /datastructure, query reale contro l'API prima di scrivere questa
++// funzione — stesso metodo usato per la disoccupazione):
++//   FREQ.REF_AREA.DATA_TYPE.SEX.AGE.EDU_LEV_HIGHEST.CITIZENSHIP
++// (7 dimensioni nella key: a differenza di DCCV_TAXDISOCCU1 non c'è
++// DURATION_UNEMPLOYMENT, non applicabile qui). Query: Q (trimestrale) .
++// ITD4 (FVG) . EMP_R (tasso di occupazione) . 9 (sesso: totale) .
++// Y15-64 (età 15-64 — NON 15-74 come la disoccupazione: è la fascia
++// standard usata per il tasso di occupazione, verificata nel codelist
++// CL_TIPO_DATO_FOL dove EMP_R è distinto da EMP_R_Y25-64) . 99 (istruzione:
++// totale) . TOTAL (cittadinanza: totale).
++async function ingestEconomiaOccupazione() {
++  const annoInizio = new Date().getFullYear() - 3;
++  const url =
++    `https://esploradati.istat.it/SDMXWS/rest/data/IT1,150_915,1.0/` +
++    `Q.ITD4.EMP_R.9.Y15-64.99.TOTAL?startPeriod=${annoInizio}`;
++
++  const res = await fetchConRetry(url);
++  if (!res.ok) {
++    console.warn(`ISTAT occupazione FVG non disponibile (HTTP ${res.status})`);
++    return;
++  }
++
++  const parsed = xml.parse(await res.text());
++  const dataset = parsed?.["message:GenericData"]?.["message:DataSet"];
++  let serie = dataset?.["generic:Series"];
++  if (!serie) {
++    console.warn("ISTAT occupazione FVG: nessuna serie nella risposta (formato cambiato?)");
++    return;
++  }
++  if (Array.isArray(serie)) serie = serie[0];
++
++  let obsList = serie["generic:Obs"];
++  if (!obsList) obsList = [];
++  if (!Array.isArray(obsList)) obsList = [obsList];
++
++  const trimestri = obsList
++    .map((o) => ({
++      periodo: o["generic:ObsDimension"]["@_value"],
++      valore: parseFloat(o["generic:ObsValue"]["@_value"]),
++    }))
++    .filter((t) => t.periodo && Number.isFinite(t.valore))
++    .sort((a, b) => a.periodo.localeCompare(b.periodo));
++
++  if (trimestri.length === 0) {
++    console.warn("ISTAT occupazione FVG: nessun trimestre valido estratto");
++    return;
++  }
++
++  await upsertSnapshot("economia:occupazione-fvg", "economia", null, {
++    trimestri,
++    fonte: "ISTAT — Tasso di occupazione, dataflow 150_915",
++    aggiornato_al: new Date().toISOString(),
++  });
++  console.log(`Occupazione FVG aggiornata: ${trimestri.length} trimestri, ultimo ${trimestri[trimestri.length - 1].periodo}`);
++}
++
++// ---------------------------------------------------------------------
++// ECONOMIA — prezzi al consumo (inflazione) FVG, mensile (31/12/2026).
++// Dataflow IT1:167_745_DF_DCSP_NIC1B2025_1 "NIC" (indice nazionale dei
++// prezzi al consumo, base 2025=100) — unico indicatore mensile tra
++// quelli di questa sezione, utile proprio perché aggiorna molto più
++// spesso di disoccupazione/occupazione (trimestrali). DSD DCSP_NIC1B2025,
++// dimensioni verificate via /datastructure e query reale contro l'API:
++//   FREQ.REF_AREA.DATA_TYPE.MEASURE.ECOICOP_2
++// Query: M (mensile) . ITD4 (FVG — stesso codice usato per
++// disoccupazione/occupazione: ATTENZIONE, il codice "ITH4" che compare
++// in alcuni esempi pubblici per altre regioni NON è quello giusto per
++// il FVG in questo codelist, verificato contro CL_ITTER107: resta ITD4
++// come altrove in questo sito) . 85 (tipo dato: NIC base 2025) . 00
++// (ECOICOP_2: indice generale, tutte le voci) — e due MEASURE distinte,
++// prese con due chiamate separate e unite per periodo: 4 (indice,
++// 2025=100) e 7 (variazione percentuale tendenziale, cioè sullo stesso
++// mese dell'anno precedente — il numero che la stampa chiama
++// "inflazione"). Nota: questa serie (base 2025) parte da gennaio 2026,
++// non esiste storico precedente — `startPeriod` qui serve solo a
++// restare larghi, non riflette anni di storico realmente disponibili
++// come per disoccupazione/occupazione.
++async function ingestEconomiaPrezzi() {
++  const oraUtc = new Date();
++  const dueAnniFa = new Date(Date.UTC(oraUtc.getUTCFullYear() - 2, oraUtc.getUTCMonth(), 1));
++  const startPeriod = `${dueAnniFa.getUTCFullYear()}-${String(dueAnniFa.getUTCMonth() + 1).padStart(2, "0")}`;
++
++  async function serieNic(measure) {
++    const url =
++      `https://esploradati.istat.it/SDMXWS/rest/data/IT1,167_745_DF_DCSP_NIC1B2025_1,1.0/` +
++      `M.ITD4.85.${measure}.00?startPeriod=${startPeriod}`;
++    const res = await fetchConRetry(url);
++    if (!res.ok) return null;
++    const parsed = xml.parse(await res.text());
++    const dataset = parsed?.["message:GenericData"]?.["message:DataSet"];
++    let serie = dataset?.["generic:Series"];
++    if (!serie) return null;
++    if (Array.isArray(serie)) serie = serie[0];
++    let obsList = serie["generic:Obs"];
++    if (!obsList) obsList = [];
++    if (!Array.isArray(obsList)) obsList = [obsList];
++    const mappa = new Map();
++    for (const o of obsList) {
++      const periodo = o["generic:ObsDimension"]?.["@_value"];
++      const valore = parseFloat(o["generic:ObsValue"]?.["@_value"]);
++      if (periodo && Number.isFinite(valore)) mappa.set(periodo, valore);
++    }
++    return mappa;
++  }
++
++  const [indici, variazioni] = await Promise.all([serieNic(4), serieNic(7)]);
++  if (!indici && !variazioni) {
++    console.warn("ISTAT prezzi al consumo FVG: nessuna serie disponibile (formato cambiato?)");
++    return;
++  }
++
++  const periodi = new Set([...(indici?.keys() ?? []), ...(variazioni?.keys() ?? [])]);
++  const mesi = [...periodi]
++    .map((periodo) => ({
++      periodo,
++      indice: indici?.get(periodo) ?? null,
++      variazioneAnnua: variazioni?.get(periodo) ?? null,
++    }))
++    .filter((m) => m.indice !== null || m.variazioneAnnua !== null)
++    .sort((a, b) => a.periodo.localeCompare(b.periodo));
++
++  if (mesi.length === 0) {
++    console.warn("ISTAT prezzi al consumo FVG: nessun mese valido estratto");
++    return;
++  }
++
++  await upsertSnapshot("economia:prezzi-fvg", "economia", null, {
++    mesi,
++    fonte: "ISTAT — Prezzi al consumo (NIC, base 2025=100), dataflow 167_745_DF_DCSP_NIC1B2025_1",
++    aggiornato_al: new Date().toISOString(),
++  });
++  console.log(`Prezzi al consumo FVG aggiornati: ${mesi.length} mesi, ultimo ${mesi[mesi.length - 1].periodo}`);
++}
++
+ // ---------------------------------------------------------------------
+ // PISTE CICLABILI — dataset Socrata "Piste Ciclabili" (7eat-pecq) su
+ // dati.friuliveneziagiulia.it. Ricognizione fatta il 27/08/2026 su dati
+@@ -13729,6 +13868,8 @@ async function main() {
+     ["terremoti", ingestTerremoti()],
+     ["colonnine-elettriche", ingestColonnineElettriche()],
+     ["economia-disoccupazione", ingestEconomiaDisoccupazione()],
++    ["economia-occupazione", ingestEconomiaOccupazione()],
++    ["economia-prezzi", ingestEconomiaPrezzi()],
+     ["piste-ciclabili", ingestPisteCiclabili()],
+     ["piste-ciclabili-2020", ingestCiclovie2020()],
+     ...TURISMOFVG_BIKE_SERIE.map((serie) => [
